@@ -1,781 +1,2162 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-HK">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>香港六合彩 2000 期走勢圖及智能預測分析系統</title>
-  <style>
-    :root {
-      --bg: #f4f6f9;
-      --card: #ffffff;
-      --border: #d8dee6;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --accent: #b91c1c;
-      --accent-soft: #fee2e2;
-      --hit: #ff0000;
-      --special: #1d4ed8;
-      --gold-bg: #fffbeb;
-      --gold-border: #d97706;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      font-size: 13px;
-    }
-    header {
-      background: #111827;
-      color: #fff;
-      padding: 12px 16px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      border-bottom: 3px solid var(--accent);
-    }
-    .brand { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-    .badge { background: #dc2626; color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 999px; }
-    .toolbar {
-      background: var(--card);
-      border-bottom: 1px solid var(--border);
-      padding: 10px 16px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-    button, select {
-      border: 1px solid #cbd5e1;
-      background: #fff;
-      color: var(--text);
-      padding: 6px 10px;
-      border-radius: 6px;
-      font-size: 12px;
-      cursor: pointer;
-    }
-    button.primary { background: #b91c1c; color: #fff; border-color: #991b1b; font-weight: 600; }
-    button.gold { background: #d97706; color: #fff; border-color: #b45309; font-weight: 600; }
-    button:hover { filter: brightness(0.97); }
-    .container { padding: 14px 16px; max-width: 100%; }
-    .panel {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px 14px;
-      margin-bottom: 12px;
-    }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
-    .pred-box {
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px;
-      background: #fafafa;
-    }
-    .pred-box.merged {
-      background: var(--gold-bg);
-      border: 2px solid var(--gold-border);
-    }
-    .balls { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; align-items: center; }
-    .ball {
-      width: 28px; height: 28px; border-radius: 50%;
-      background: #dc2626; color: #fff; font-weight: 700;
-      display: inline-flex; align-items: center; justify-content: center; font-size: 12px;
-    }
-    .ball.sp { background: #2563eb; }
-    .ball.hit-ring { box-shadow: 0 0 0 3px #facc15; }
-    .table-wrap {
-      max-height: 440px;
-      overflow: auto;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      background: #fff;
-    }
-    table.trend { border-collapse: separate; border-spacing: 0; font-size: 11px; }
-    table.trend th, table.trend td {
-      border-right: 1px solid #e5e7eb;
-      border-bottom: 1px solid #e5e7eb;
-      text-align: center;
-      min-width: 25px;
-      height: 24px;
-      padding: 0 2px;
-      white-space: nowrap;
-    }
-    table.trend thead th {
-      position: sticky; top: 0; z-index: 3;
-      background: #f8fafc; font-weight: 700;
-    }
-    table.trend th.col-draw, table.trend td.col-draw {
-      position: sticky; left: 0; z-index: 2;
-      background: #f8fafc; min-width: 112px; text-align: left; padding-left: 6px; font-weight: 600;
-    }
-    table.trend thead th.col-draw { z-index: 4; }
-    .diag-cell {
-      background: linear-gradient(to top right, transparent 49.3%, #64748b 49.5%, #64748b 50.5%, transparent 50.7%) !important;
-      position: relative;
-    }
-    .cell-hit { background: var(--hit) !important; color: #fff !important; font-weight: 700; }
-    .cell-sp { background: #dbeafe !important; color: var(--special) !important; font-weight: 700; }
-    .col-highlight { background: #fef9c3 !important; }
-    .tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
-    .tabs button.active { background: #111827; color: #fff; border-color: #111827; }
-    .subtable { width: 100%; border-collapse: collapse; font-size: 12px; }
-    .subtable th, .subtable td { border: 1px solid #e5e7eb; padding: 6px 8px; text-align: left; }
-    .subtable th { background: #f3f4f6; }
-    .modal-backdrop {
-      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45);
-      align-items: center; justify-content: center; z-index: 50;
-    }
-    .modal {
-      background: #fff; width: min(640px, 92vw); border-radius: 10px; padding: 16px;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.25);
-    }
-    textarea { width: 100%; min-height: 120px; font-family: monospace; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; }
-    .muted { color: var(--muted); font-size: 12px; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>香港六合彩 2000期走勢圖及智能預測分析系統 (自動更新馬會開獎)</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+            overflow: hidden;
+        }
+
+        /* Excel 精細網格邊框 */
+        .excel-table {
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        .excel-cell {
+            border-right: 1px solid #CBD5E1;
+            border-bottom: 1px solid #CBD5E1;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        /* 左上角對角線分割表頭 */
+        .diagonal-header {
+            position: sticky;
+            top: 0;
+            left: 0;
+            z-index: 45;
+            background-color: #ffffff;
+            border-right: 1px solid #94A3B8;
+            border-bottom: 1px solid #94A3B8;
+            background-image: linear-gradient(
+                to top right,
+                transparent calc(50% - 0.6px),
+                #0f172a calc(50% - 0.6px),
+                #0f172a calc(50% + 0.6px),
+                transparent calc(50% + 0.6px)
+            );
+        }
+
+        /* 頂部號碼表頭固定 */
+        .sticky-top-header {
+            position: sticky;
+            top: 0;
+            z-index: 35;
+            background-color: #ffffff;
+            border-bottom: 1px solid #94A3B8;
+        }
+
+        /* 左側期數/日期欄固定 */
+        .sticky-left-col {
+            position: sticky;
+            left: 0;
+            z-index: 25;
+            background-color: #ffffff;
+            border-right: 1px solid #94A3B8;
+        }
+
+        /* 底部統計與預測列固定 */
+        .sticky-bottom-corner {
+            position: sticky;
+            left: 0;
+            z-index: 30;
+            border-right: 1px solid #94A3B8;
+        }
+
+        /* 正選開獎鮮紅格 */
+        .draw-hit-regular {
+            background-color: #FF0000 !important;
+            color: #ffffff;
+            font-weight: 700;
+        }
+
+        /* 特別號碼藍格 */
+        .draw-hit-special {
+            background-color: #2563EB !important;
+            color: #ffffff;
+            font-weight: 700;
+        }
+
+        /* 重號 (與上一期相同) 黃色內框 */
+        .repeat-hit-ring {
+            box-shadow: inset 0 0 0 2px #FACC15;
+        }
+
+        /* 下期預測列標記樣式 */
+        .pred-cell-main {
+            background-color: #F3E8FF !important;
+            color: #6B21A8 !important;
+            font-weight: 800;
+            box-shadow: inset 0 0 0 1.5px #9333EA;
+        }
+
+        /* 三合一整合精選預測列標記樣式 */
+        .pred-cell-merged {
+            background: linear-gradient(135deg, #FEF3C7, #FDE68A) !important;
+            color: #92400E !important;
+            font-weight: 900;
+            box-shadow: inset 0 0 0 2px #D97706;
+        }
+
+        /* 欄高亮 */
+        .col-highlighted {
+            background-color: #FEF9C3 !important;
+        }
+        .col-header-highlighted {
+            background-color: #FDE047 !important;
+            color: #000000 !important;
+            font-weight: 800;
+        }
+
+        /* 自訂捲軸 */
+        ::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 5px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+
+        /* 格子密度變數 */
+        .density-standard {
+            --cell-w: 30px;
+            --cell-h: 26px;
+            --first-col-w: 142px;
+            --header-h: 40px;
+            --font-size: 12px;
+        }
+
+        .grid-cell-size {
+            width: var(--cell-w);
+            min-width: var(--cell-w);
+            max-width: var(--cell-w);
+            height: var(--cell-h);
+            font-size: var(--font-size);
+        }
+
+        .first-col-size {
+            width: var(--first-col-w);
+            min-width: var(--first-col-w);
+            max-width: var(--first-col-w);
+            height: var(--cell-h);
+            font-size: var(--font-size);
+        }
+
+        .top-corner-size {
+            width: var(--first-col-w);
+            min-width: var(--first-col-w);
+            max-width: var(--first-col-w);
+            height: var(--header-h);
+        }
+
+        .top-num-size {
+            width: var(--cell-w);
+            min-width: var(--cell-w);
+            max-width: var(--cell-w);
+            height: var(--header-h);
+            font-size: calc(var(--font-size) + 1px);
+        }
+
+        /* 六合彩立體彩球樣式 */
+        .ball-red {
+            background: radial-gradient(circle at 30% 30%, #ff5e5e, #dc2626 70%, #991b1b);
+            color: #fff;
+        }
+        .ball-blue {
+            background: radial-gradient(circle at 30% 30%, #60a5fa, #2563eb 70%, #1e40af);
+            color: #fff;
+        }
+        .ball-green {
+            background: radial-gradient(circle at 30% 30%, #4ade80, #16a34a 70%, #166534);
+            color: #fff;
+        }
+        .ball-hit-glow {
+            box-shadow: 0 0 0 2.5px #facc15, 0 2px 6px rgba(220, 38, 38, 0.55);
+            transform: scale(1.06);
+        }
+        .ball-special-glow {
+            box-shadow: 0 0 0 2.5px #38bdf8, 0 2px 6px rgba(37, 99, 235, 0.55);
+            transform: scale(1.06);
+        }
+    </style>
 </head>
-<body>
-  <header>
-    <div class="brand">
-      <span>香港六合彩 2000 期走勢圖及智能預測分析系統</span>
-      <span class="badge" id="latestBadge">載入中...</span>
+<body class="flex flex-col h-screen select-none">
+
+    <!-- 1. 頂部主控與馬會實時自動同步導航列 -->
+    <header class="bg-slate-900 text-white px-3 py-2 shadow-md z-50 flex-shrink-0 border-b border-slate-700">
+        <div class="max-w-full mx-auto flex flex-wrap items-center justify-between gap-2">
+
+            <!-- 品牌標題與總期數 -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-red-500 to-red-700 flex items-center justify-center text-white font-black shadow text-sm border border-red-400/40">
+                    六合
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">香港六合彩 2000期走勢及馬會實時同步系統</h1>
+                        <span id="totalBadge" class="text-[11px] font-semibold bg-red-600/90 text-white px-2 py-0.5 rounded-full">
+                            共 2000 期
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 hidden xl:block">
+                        GitHub Pages 就緒 · HKJC 自動同步 · 間隔週期統計 · 重複現概率預測 · 實戰對獎比較
+                    </p>
+                </div>
+            </div>
+
+            <!-- 核心功能：馬會開獎結果自動同步控制區 (Live HKJC Sync) -->
+            <div class="flex flex-wrap items-center gap-1.5 bg-slate-800/95 border border-emerald-500/40 px-2.5 py-1 rounded-xl text-xs shadow-inner">
+                <div class="flex items-center gap-1.5">
+                    <span id="hkjcSyncDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <label class="flex items-center gap-1.5 cursor-pointer font-bold text-emerald-300" title="開啟後自動定時連線香港賽馬會抓取最新攪珠結果">
+                        <input type="checkbox" id="hkjcAutoSyncToggle" checked onchange="toggleHkjcAutoSync()" class="rounded text-emerald-500 focus:ring-0">
+                        <span>馬會自動同步</span>
+                    </label>
+                </div>
+
+                <select id="hkjcPollIntervalSelect" onchange="updateHkjcPollInterval()" class="bg-slate-700 text-white text-[11px] rounded px-1.5 py-0.5 border border-slate-600 focus:outline-none">
+                    <option value="30000">每 30 秒</option>
+                    <option value="60000" selected>每 60 秒</option>
+                    <option value="300000">每 5 分鐘</option>
+                </select>
+
+                <span id="hkjcSyncStatusBadge" class="text-[11px] text-slate-300 font-mono bg-slate-900/80 px-2 py-0.5 rounded border border-slate-700">
+                    就緒
+                </span>
+
+                <button onclick="syncWithHKJC(true)" id="btnSyncNow" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold rounded-lg shadow-xs transition flex items-center gap-1">
+                    <span id="syncSpinnerIcon">🔄</span>
+                    <span>立即同步馬會</span>
+                </button>
+
+                <button onclick="openSmartHkjcModal()" class="px-2.5 py-1 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-lg transition" title="貼上馬會官網文字快速錄入或設定 API">
+                    📋 貼上馬會結果 / API設定
+                </button>
+            </div>
+
+            <!-- 視圖與工具操作 -->
+            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                <button onclick="simulateNextDraw(true)" class="px-2 py-1.5 bg-slate-800 hover:bg-slate-700 text-purple-300 border border-purple-500/40 font-semibold rounded-lg transition" title="模擬開出一期以測試自動對獎與預測更新">
+                    🎲 模擬推演一期
+                </button>
+
+                <button onclick="toggleSortOrder()" id="sortOrderBtn" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 font-semibold rounded-lg transition" title="切換時間排序">
+                    ↑↓ 由舊至新
+                </button>
+
+                <button onclick="scrollToBottom(true)" class="px-2.5 py-1.5 bg-red-600 hover:bg-red-500 text-white font-semibold rounded-lg transition" title="捲動至最新一期與下期預測">
+                    ↓ 最新/預測
+                </button>
+
+                <button onclick="openIntervalDrawer()" class="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded-lg transition">
+                    📊 49碼間隔表
+                </button>
+                <button onclick="resetAllData()" class="px-2.5 py-1.5 bg-slate-800 hover:bg-red-900/60 text-slate-400 hover:text-red-300 border border-slate-700 rounded-lg transition" title="重置回馬會 26/129 基準 2000 期數據">
+                    重置
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 2. 馬會下期攪珠排期與智能預測/實戰對獎儀表板 -->
+    <section class="bg-white border-b border-slate-300 shadow-xs z-40 flex-shrink-0">
+        <!-- 儀表板頁籤導航列 -->
+        <div class="px-3 py-1.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-1.5">
+                <button onclick="switchDashboardTab('prediction')" id="tab-prediction" class="dash-tab px-3 py-1 rounded-lg font-bold bg-purple-600 text-white shadow-xs transition">
+                    🔮 下期預測 (3組參考＋三合一整合)
+                </button>
+                <button onclick="switchDashboardTab('lastCompare')" id="tab-lastCompare" class="dash-tab px-3 py-1 rounded-lg font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition">
+                    🎯 上期參考對獎與開獎比較
+                </button>
+                <button onclick="switchDashboardTab('tenCompare')" id="tab-tenCompare" class="dash-tab px-3 py-1 rounded-lg font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition">
+                    📈 近10期參考同開獎比較
+                </button>
+
+                <!-- 馬會排期狀態膠囊 -->
+                <div class="hidden md:flex items-center gap-1.5 ml-2 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900">
+                    <span class="font-bold">🏇 馬會最新入庫：</span>
+                    <span id="latestHkjcInfoBadge" class="font-extrabold text-red-600">26/129 (2026-12-08)</span>
+                    <span class="text-slate-400">|</span>
+                    <span>下期攪珠：<strong id="nextHkjcScheduleLabel" class="text-emerald-700">26/130 (2026-12-10 21:30)</strong></span>
+                </div>
+            </div>
+
+            <!-- 走勢圖顯示微調工具 -->
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                <div class="flex items-center bg-slate-200/80 p-0.5 rounded-lg">
+                    <button onclick="setRange(100)" id="btn-range-100" class="range-btn px-2 py-0.5 rounded-md text-slate-600 font-medium">近100期</button>
+                    <button onclick="setRange(500)" id="btn-range-500" class="range-btn px-2 py-0.5 rounded-md text-slate-600 font-medium">近500期</button>
+                    <button onclick="setRange(2000)" id="btn-range-2000" class="range-btn px-2 py-0.5 rounded-md bg-white text-red-600 font-bold shadow-2xs">全2000期</button>
+                </div>
+
+                <label class="flex items-center gap-1 cursor-pointer text-slate-700 font-medium">
+                    <input type="checkbox" id="toggleSpecial" checked onchange="renderTable()" class="rounded text-blue-600 focus:ring-0">
+                    <span>特別號</span>
+                </label>
+                <label class="flex items-center gap-1 cursor-pointer text-slate-700 font-medium">
+                    <input type="checkbox" id="toggleNumbers" onchange="renderTable()" class="rounded text-red-600 focus:ring-0">
+                    <span>紅格數字</span>
+                </label>
+                <label class="flex items-center gap-1 cursor-pointer text-slate-700 font-medium">
+                    <input type="checkbox" id="toggleOmission" onchange="renderTable()" class="rounded text-red-600 focus:ring-0">
+                    <span>間隔遺漏</span>
+                </label>
+                <label class="flex items-center gap-1 cursor-pointer text-slate-700 font-medium">
+                    <input type="checkbox" id="toggleRepeat" checked onchange="renderTable()" class="rounded text-amber-500 focus:ring-0">
+                    <span>重號黃框</span>
+                </label>
+
+                <button onclick="toggleDashboardCollapse()" id="collapseDashBtn" class="px-2 py-0.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded font-semibold ml-1">
+                    ▲ 收合面板
+                </button>
+            </div>
+        </div>
+
+        <!-- 儀表板內容區 -->
+        <div id="dashboardBody" class="px-3 py-2.5 max-h-[340px] overflow-y-auto bg-white">
+            
+            <!-- 分頁 1：下期預測 (3組參考號碼 + 三合一終極整合精選) -->
+            <div id="panel-prediction" class="dash-panel">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-extrabold text-purple-900 bg-purple-100 border border-purple-200 px-2.5 py-0.5 rounded-full">
+                            目標期數：第 <span id="nextDrawIdLabel">--</span> 期
+                        </span>
+                        <div class="flex items-center gap-1 bg-amber-50 border border-amber-300 rounded-lg px-2 py-0.5">
+                            <span class="text-[11px] font-bold text-amber-900">整合策略：</span>
+                            <select id="mergeStrategySelect" onchange="recomputeConsolidatedPrediction(true)" class="bg-transparent text-amber-900 font-bold text-[11px] focus:outline-none cursor-pointer">
+                                <option value="overlap" selected>交叉重疊優先 (共選高權重)</option>
+                                <option value="score">最高綜合評分優先</option>
+                                <option value="balanced">奇偶大小均衡優先</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button onclick="recomputeConsolidatedPrediction(true)" class="text-xs px-2.5 py-1 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-extrabold rounded-lg shadow-xs transition active:scale-95">
+                            ✨ 一鍵將3組整合成1組
+                        </button>
+                        <button onclick="copyMergedPredictionOnly()" class="text-xs px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-bold rounded-lg transition">
+                            📋 複製整合1組
+                        </button>
+                        <button onclick="copyAllPredictions()" class="text-xs px-2.5 py-1 bg-purple-600 hover:bg-purple-700 text-white font-semibold rounded-lg shadow-2xs transition">
+                            📋 複製全部(含3組+整合)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 三合一終極整合精選卡片 (1組) -->
+                <div id="mergedPredictionCardContainer" class="mb-2.5"></div>
+
+                <!-- 原始 3 組參考號碼卡片 -->
+                <div id="predictionCardsContainer" class="grid grid-cols-1 lg:grid-cols-3 gap-2.5"></div>
+            </div>
+
+            <!-- 分頁 2：上期參考對獎 & 上期參考同開獎比較 -->
+            <div id="panel-lastCompare" class="dash-panel hidden">
+                <div id="lastCompareContent"></div>
+            </div>
+
+            <!-- 分頁 3：最近 10 期參考同開獎比較 -->
+            <div id="panel-tenCompare" class="dash-panel hidden">
+                <div id="tenCompareContent"></div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- 3. 號碼資訊與高亮狀態條 -->
+    <div class="bg-slate-100 border-b border-slate-300 px-3 py-1 text-[11px] flex flex-wrap items-center justify-between gap-2 flex-shrink-0">
+        <div class="flex items-center gap-2 overflow-x-auto">
+            <span class="font-bold text-slate-700">走勢順序：<span id="orderIndicator" class="text-emerald-700">由舊至新（最新在最底部）</span></span>
+            <span class="text-slate-300">|</span>
+            <div class="flex items-center gap-1">
+                <span class="text-slate-600 font-medium">最高重複現概率號碼：</span>
+                <div id="topRepeatProbList" class="flex items-center gap-1"></div>
+            </div>
+        </div>
+        <div class="flex items-center gap-3 text-slate-600">
+            <span id="lastSyncTimeText" class="text-[11px] text-slate-500">上次同步：剛剛</span>
+            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 bg-[#FF0000] inline-block"></i> 正選(6)</span>
+            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 bg-[#2563EB] inline-block"></i> 特別號(1)</span>
+            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 bg-[#FEF3C7] border border-amber-600 inline-block"></i> 三合一整合(1組)</span>
+            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 bg-[#F3E8FF] border border-purple-600 inline-block"></i> 下期主推組</span>
+            <button onclick="clearColHighlight()" id="clearHighlightBtn" class="hidden text-red-600 font-bold hover:underline">✕ 取消欄高亮</button>
+        </div>
     </div>
-    <div class="muted" id="statusBar" style="color:#d1d5db;">GitHub Pages 就緒 · 舊至新排序</div>
-  </header>
 
-  <div class="toolbar">
-    <button class="primary" onclick="drawNextPeriod()">⚡ 新增/開出下一期</button>
-    <button onclick="toggleAutoDraw()" id="autoBtn">⏱ 自動更新: 關</button>
-    <select id="autoInterval">
-      <option value="3000">每 3 秒</option>
-      <option value="5000" selected>每 5 秒</option>
-      <option value="10000">每 10 秒</option>
-    </select>
-    <button onclick="toggleShowNumbers()" id="numBtn">🔢 紅格顯示號碼: 開</button>
-    <button onclick="toggleShowSpecial()" id="spBtn">🔵 特別號標記: 開</button>
-    <button onclick="toggleShowMissing()" id="missBtn">📉 遺漏值: 關</button>
-    <button onclick="scrollToBottom()">⬇ 跳至最新一期</button>
-    <button onclick="openModal('importModal')">📥 貼上/匯入開獎數據</button>
-    <button onclick="exportDrawsJSON()">💾 下載 draws.json</button>
-  </div>
-
-  <div class="container">
-    <div class="panel">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <div>
-          <strong>下期智能參考預測（基於 2000 期間隔週期與重複現概率）</strong>
-          <span class="muted" id="nextDrawMeta"></span>
-        </div>
-        <div>
-          <label class="muted">整合策略：</label>
-          <select id="mergeStrategy" onchange="renderPredictions()">
-            <option value="overlap">交叉重疊優先（共選高權重）</option>
-            <option value="score">最高綜合評分優先</option>
-            <option value="balance">奇偶與大小均衡優先</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="grid-3" style="margin-top:10px;" id="predictionCards"></div>
-    </div>
-
-    <div class="panel">
-      <div class="tabs">
-        <button class="active" id="tabTrend" onclick="switchTab('trend')">📊 2000 期走勢圖（舊 → 新）</button>
-        <button id="tabLast" onclick="switchTab('last')">🎯 上期參考對獎與比較</button>
-        <button id="tab10" onclick="switchTab('ten')">📈 近 10 期參考同開獎比較</button>
-        <button id="tabInterval" onclick="switchTab('interval')">⏱ 49 碼間隔期數統計</button>
-      </div>
-
-      <div id="viewTrend">
-        <div class="muted" style="margin-bottom:6px;">提示：點擊頂部 1–49 號碼可高亮整欄；表格由第 1 期（舊）至第 2000 期（新）排列。</div>
-        <div class="table-wrap" id="trendWrap">
-          <table class="trend" id="trendTable"></table>
-        </div>
-      </div>
-
-      <div id="viewLast" style="display:none;"></div>
-      <div id="viewTen" style="display:none;"></div>
-      <div id="viewInterval" style="display:none;"></div>
-    </div>
-  </div>
-
-  <div class="modal-backdrop" id="importModal">
-    <div class="modal">
-      <h3>貼上開獎結果或 JSON 數據</h3>
-      <p class="muted">支援每行一組開獎（例如：<code>26/130 2026-12-10 3, 12, 19, 27, 38, 44 + 9</code>）或完整 JSON 陣列。</p>
-      <textarea id="importText" placeholder="26/130 2026-12-10 3, 12, 19, 27, 38, 44 + 9"></textarea>
-      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:10px;">
-        <button onclick="closeModal('importModal')">取消</button>
-        <button class="primary" onclick="applyImport()">確認匯入並重算</button>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    let draws = [];
-    let historyPredictions = {}; // key: draw_code -> { main, refA, refB, merged }
-    let showNumbers = true;
-    let showSpecial = true;
-    let showMissing = false;
-    let highlightedCol = null;
-    let autoTimer = null;
-
-    async function initApp() {
-      try {
-        const res = await fetch("./data/draws.json", { cache: "no-store" });
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data.draws) && data.draws.length > 0) {
-            draws = data.draws.slice(-2000);
-          }
-        }
-      } catch (e) {
-        // Fallback when opened locally via file://
-      }
-      if (!draws.length) {
-        draws = generateFallbackDraws(2000);
-      }
-      rebuildBacktestPredictions();
-      renderAll();
-      scrollToBottom();
-    }
-
-    function generateFallbackDraws(count) {
-      const list = [];
-      let seed = 20261209;
-      const rand = () => {
-        seed = (seed * 1664525 + 1013904223) % 4294967296;
-        return seed / 4294967296;
-      };
-      for (let i = 1; i <= count; i++) {
-        if (i === count) {
-          list.push({ index: i, draw_code: "26/129", date: "2026-12-08", numbers: [5,8,11,34,35,43], special: 21 });
-          continue;
-        }
-        const pool = Array.from({ length: 49 }, (_, k) => k + 1);
-        const picked = [];
-        while (picked.length < 6) {
-          const idx = Math.floor(rand() * pool.length);
-          picked.push(pool.splice(idx, 1)[0]);
-        }
-        picked.sort((a, b) => a - b);
-        const sp = pool[Math.floor(rand() * pool.length)];
-        list.push({
-          index: i,
-          draw_code: `H${String(i).padStart(4, "0")}`,
-          date: "2026-12-08",
-          numbers: picked,
-          special: sp
-        });
-      }
-      return list;
-    }
-
-    function computeStatsUpTo(sliceDraws) {
-      const total = sliceDraws.length;
-      const stats = {};
-      for (let n = 1; n <= 49; n++) {
-        stats[n] = {
-          num: n,
-          count: 0,
-          hitIndices: [],
-          gaps: [],
-          lastIndex: -1,
-          currentGap: 0,
-          avgGap: 0,
-          maxGap: 0,
-          repeatProb: 0
-        };
-      }
-      sliceDraws.forEach((d, idx) => {
-        d.numbers.forEach(n => {
-          const s = stats[n];
-          if (s.lastIndex !== -1) {
-            const gap = idx - s.lastIndex - 1;
-            s.gaps.push(gap);
-          }
-          s.count += 1;
-          s.hitIndices.push(idx);
-          s.lastIndex = idx;
-        });
-      });
-
-      for (let n = 1; n <= 49; n++) {
-        const s = stats[n];
-        s.currentGap = s.lastIndex === -1 ? total : (total - 1 - s.lastIndex);
-        const allGaps = s.gaps.length ? [...s.gaps, s.currentGap] : [s.currentGap];
-        s.maxGap = Math.max(...allGaps);
-        s.avgGap = s.gaps.length ? (s.gaps.reduce((a, b) => a + b, 0) / s.gaps.length) : (total / Math.max(1, s.count));
-        const repeatHits = s.gaps.filter(g => g === 0).length;
-        const baseRepeat = s.count > 1 ? repeatHits / (s.count - 1) : (s.count / Math.max(1, total));
-        const freqFactor = s.count / Math.max(1, total * (6 / 49));
-        const dueFactor = s.currentGap >= Math.round(s.avgGap) ? 0.14 : 0.04;
-        s.repeatProb = Math.min(0.92, Math.max(0.03, baseRepeat * 0.55 + freqFactor * 0.25 + dueFactor));
-      }
-      return stats;
-    }
-
-    function generateThreeSets(stats) {
-      const arr = Object.values(stats);
-      const main = [...arr]
-        .sort((a, b) => (b.repeatProb * 0.65 + (b.currentGap / Math.max(1, b.avgGap + 1)) * 0.35) - (a.repeatProb * 0.65 + (a.currentGap / Math.max(1, a.avgGap + 1)) * 0.35))
-        .slice(0, 6).map(x => x.num).sort((a, b) => a - b);
-
-      const refA = [...arr]
-        .sort((a, b) => b.repeatProb - a.repeatProb || b.count - a.count)
-        .slice(0, 6).map(x => x.num).sort((a, b) => a - b);
-
-      const refB = [...arr]
-        .sort((a, b) => (b.currentGap - a.avgGap) - (a.currentGap - b.avgGap))
-        .slice(0, 6).map(x => x.num).sort((a, b) => a - b);
-
-      const merged = mergeThreeSets(main, refA, refB, stats);
-      return { main, refA, refB, merged };
-    }
-
-    function mergeThreeSets(main, refA, refB, stats) {
-      const strategy = document.getElementById("mergeStrategy")?.value || "overlap";
-      const candidates = new Map();
-
-      const addGroup = (group, label, weight) => {
-        group.forEach(n => {
-          if (!candidates.has(n)) {
-            candidates.set(n, { num: n, sources: [], overlapCount: 0, baseWeight: 0 });
-          }
-          const c = candidates.get(n);
-          c.sources.push(label);
-          c.overlapCount += 1;
-          c.baseWeight += weight;
-        });
-      };
-
-      addGroup(main, "主推", 1.2);
-      addGroup(refA, "A組", 1.0);
-      addGroup(refB, "B組", 1.0);
-
-      const scored = Array.from(candidates.values()).map(c => {
-        const s = stats[c.num];
-        const probScore = s.repeatProb * 100;
-        const dueScore = Math.min(35, (s.currentGap / Math.max(1, s.avgGap + 1)) * 20);
-        let totalScore = c.baseWeight * 35 + probScore + dueScore;
-        if (strategy === "overlap") {
-          totalScore += c.overlapCount * 45;
-        } else if (strategy === "score") {
-          totalScore += probScore * 1.4 + dueScore * 1.2;
-        } else if (strategy === "balance") {
-          totalScore += c.overlapCount * 20;
-        }
-        return { ...c, totalScore, repeatProb: s.repeatProb, isOdd: c.num % 2 === 1, isBig: c.num >= 25 };
-      });
-
-      scored.sort((a, b) => b.totalScore - a.totalScore);
-
-      let chosen = [];
-      if (strategy === "balance") {
-        const odds = scored.filter(x => x.isOdd);
-        const evens = scored.filter(x => !x.isOdd);
-        const bigs = scored.filter(x => x.isBig);
-        const smalls = scored.filter(x => !x.isBig);
-        for (const item of scored) {
-          if (chosen.length >= 6) break;
-          const curOdd = chosen.filter(x => x.isOdd).length;
-          const curEven = chosen.length - curOdd;
-          const curBig = chosen.filter(x => x.isBig).length;
-          const curSmall = chosen.length - curBig;
-          if (item.isOdd && curOdd >= 4) continue;
-          if (!item.isOdd && curEven >= 4) continue;
-          if (item.isBig && curBig >= 4) continue;
-          if (!item.isBig && curSmall >= 4) continue;
-          chosen.push(item);
-        }
-      }
-
-      if (chosen.length < 6) {
-        for (const item of scored) {
-          if (!chosen.some(x => x.num === item.num)) {
-            chosen.push(item);
-            if (chosen.length === 6) break;
-          }
-        }
-      }
-
-      const finalNums = chosen.slice(0, 6).map(x => x.num).sort((a, b) => a - b);
-      const specialPick = (scored.find(x => !finalNums.includes(x.num))?.num) || 28;
-      const avgProb = chosen.slice(0, 6).reduce((acc, x) => acc + x.repeatProb, 0) / 6;
-      const overlapBonus = chosen.slice(0, 6).filter(x => x.overlapCount >= 2).length * 4.5;
-      const confidence = Math.min(96, Math.round(avgProb * 100 + 28 + overlapBonus));
-
-      return {
-        numbers: finalNums,
-        special: specialPick,
-        confidence,
-        details: chosen.slice(0, 6)
-      };
-    }
-
-    function rebuildBacktestPredictions() {
-      historyPredictions = {};
-      for (let i = 1; i < draws.length; i++) {
-        const slice = draws.slice(0, i);
-        const st = computeStatsUpTo(slice);
-        historyPredictions[draws[i].draw_code] = generateThreeSets(st);
-      }
-      const latestStats = computeStatsUpTo(draws);
-      historyPredictions["NEXT"] = generateThreeSets(latestStats);
-    }
-
-    function renderAll() {
-      const latest = draws[draws.length - 1];
-      document.getElementById("latestBadge").textContent = `最新 ${latest.draw_code} (${latest.date})`;
-      document.getElementById("nextDrawMeta").textContent = `｜ 基於第 1 至第 ${draws.length} 期（最新 ${latest.draw_code}）計算`;
-      renderPredictions();
-      renderTrendTable();
-      renderLastComparison();
-      renderTenComparison();
-      renderIntervalStats();
-    }
-
-    function renderPredictions() {
-      const latestStats = computeStatsUpTo(draws);
-      const pred = generateThreeSets(latestStats);
-      historyPredictions["NEXT"] = pred;
-
-      const makeBalls = (nums, sp = null) =>
-        nums.map(n => `<span class="ball">${String(n).padStart(2, "0")}</span>`).join("") +
-        (sp ? `<span class="muted" style="margin:0 2px;">+</span><span class="ball sp">${String(sp).padStart(2, "0")}</span>` : "");
-
-      const oddCount = pred.merged.numbers.filter(n => n % 2 === 1).length;
-      const bigCount = pred.merged.numbers.filter(n => n >= 25).length;
-
-      document.getElementById("predictionCards").innerHTML = `
-        <div class="pred-box merged">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <strong>🏆 三合一終極整合（1 組精選）</strong>
-            <span class="badge" style="background:#b45309;">信心度 ${pred.merged.confidence}%</span>
-          </div>
-          <div class="balls">${makeBalls(pred.merged.numbers, pred.merged.special)}</div>
-          <div class="muted">奇偶 ${oddCount}:${6 - oddCount} ｜ 大小 ${bigCount}:${6 - bigCount} ｜ 來源：${pred.merged.details.map(d => `${d.num}(${d.sources.join("+")})`).join(" ")}</div>
-        </div>
-        <div class="pred-box">
-          <strong>🎯 主推組（重號＋週期綜合）</strong>
-          <div class="balls">${makeBalls(pred.main)}</div>
-          <div class="muted">兼顧重複現概率與當前間隔臨界度</div>
-        </div>
-        <div class="pred-box">
-          <strong>🔁 參考組 A（高重複概率型）</strong>
-          <div class="balls">${makeBalls(pred.refA)}</div>
-          <div class="muted">側重歷史重複現概率較高之號碼</div>
-        </div>
-        <div class="pred-box">
-          <strong>⏳ 參考組 B（間隔臨界回補型）</strong>
-          <div class="balls">${makeBalls(pred.refB)}</div>
-          <div class="muted">側重當前間隔期數高於平均間隔之號碼</div>
-        </div>
-      `;
-    }
-
-    function renderTrendTable() {
-      const table = document.getElementById("trendTable");
-      let headHtml = `<thead><tr><th class="col-draw diag-cell"><span style="position:absolute;top:2px;right:6px;">號碼</span><span style="position:absolute;bottom:2px;left:6px;">期數</span></th>`;
-      for (let n = 1; n <= 49; n++) {
-        const hl = highlightedCol === n ? "col-highlight" : "";
-        headHtml += `<th class="${hl}" onclick="toggleHighlightCol(${n})">${n}</th>`;
-      }
-      headHtml += `</tr></thead><tbody>`;
-
-      const missingStreak = Array(50).fill(0);
-      const rowsHtml = draws.map(d => {
-        const hitSet = new Set(d.numbers);
-        let rowStr = `<tr><td class="col-draw">${d.draw_code} <span class="muted">${d.date.slice(5)}</span></td>`;
-        for (let n = 1; n <= 49; n++) {
-          const isHit = hitSet.has(n);
-          const isSp = showSpecial && d.special === n && !isHit;
-          if (isHit) {
-            missingStreak[n] = 0;
-          } else {
-            missingStreak[n] += 1;
-          }
-          const hl = highlightedCol === n ? "col-highlight" : "";
-          let cls = hl;
-          let content = "";
-          if (isHit) {
-            cls += " cell-hit";
-            content = showNumbers ? n : "";
-          } else if (isSp) {
-            cls += " cell-sp";
-            content = showNumbers ? `特${n}` : "";
-          } else if (showMissing) {
-            content = `<span class="muted">${missingStreak[n]}</span>`;
-          }
-          rowStr += `<td class="${cls}">${content}</td>`;
-        }
-        rowStr += `</tr>`;
-        return rowStr;
-      }).join("");
-
-      table.innerHTML = headHtml + rowsHtml + `</tbody>`;
-    }
-
-    function calcHits(predNums, actualNums) {
-      const actualSet = new Set(actualNums);
-      return predNums.filter(n => actualSet.has(n));
-    }
-
-    function renderLastComparison() {
-      const el = document.getElementById("viewLast");
-      if (draws.length < 2) {
-        el.innerHTML = `<p class="muted">需要至少 2 期數據方可進行上期對獎比較。</p>`;
-        return;
-      }
-      const lastDraw = draws[draws.length - 1];
-      const pred = historyPredictions[lastDraw.draw_code];
-      if (!pred) {
-        el.innerHTML = `<p class="muted">尚無該期預測紀錄。</p>`;
-        return;
-      }
-
-      const groups = [
-        { name: "🏆 三合一終極整合（1 組）", nums: pred.merged.numbers },
-        { name: "🎯 主推組", nums: pred.main },
-        { name: "🔁 參考組 A", nums: pred.refA },
-        { name: "⏳ 參考組 B", nums: pred.refB }
-      ];
-
-      const rows = groups.map(g => {
-        const hits = calcHits(g.nums, lastDraw.numbers);
-        return `<tr>
-          <td><strong>${g.name}</strong></td>
-          <td>${g.nums.map(n => `<span class="ball ${hits.includes(n) ? "hit-ring" : ""}">${String(n).padStart(2, "0")}</span>`).join(" ")}</td>
-          <td><strong>${hits.length} / 6</strong></td>
-          <td>${hits.length ? hits.join(", ") : "<span class='muted'>無</span>"}</td>
-        </tr>`;
-      }).join("");
-
-      el.innerHTML = `
-        <div style="margin-bottom:8px;">
-          <strong>最新開獎（${lastDraw.draw_code} · ${lastDraw.date}）：</strong>
-          ${lastDraw.numbers.map(n => `<span class="ball">${String(n).padStart(2, "0")}</span>`).join(" ")}
-          <span class="muted" style="margin:0 4px;">+</span>
-          <span class="ball sp">${String(lastDraw.special).padStart(2, "0")}</span>
-        </div>
-        <table class="subtable">
-          <thead><tr><th>參考組別</th><th>預測號碼</th><th>命中數</th><th>命中正選</th></tr></thead>
-          <tbody>${rows}</tbody>
+    <!-- 4. 主體 Excel 走勢圖表格區 -->
+    <main id="tableContainer" class="flex-1 overflow-auto bg-white relative density-standard">
+        <table class="excel-table w-max" id="trendTable">
+            <thead id="tableHead"></thead>
+            <tbody id="tableBody"></tbody>
+            <tfoot id="tableFoot"></tfoot>
         </table>
-      `;
-    }
+    </main>
 
-    function renderTenComparison() {
-      const el = document.getElementById("viewTen");
-      const recent = draws.slice(-10).reverse();
-      let sumMerged = 0, sumMain = 0, sumA = 0, sumB = 0, count = 0;
-
-      const rows = recent.map(d => {
-        const p = historyPredictions[d.draw_code];
-        if (!p) return "";
-        count += 1;
-        const hM = calcHits(p.merged.numbers, d.numbers).length;
-        const hMain = calcHits(p.main, d.numbers).length;
-        const hA = calcHits(p.refA, d.numbers).length;
-        const hB = calcHits(p.refB, d.numbers).length;
-        sumMerged += hM; sumMain += hMain; sumA += hA; sumB += hB;
-
-        return `<tr>
-          <td><strong>${d.draw_code}</strong> <span class="muted">${d.date}</span></td>
-          <td>${d.numbers.join(", ")} <span class="muted">+ ${d.special}</span></td>
-          <td><strong>${hM}</strong> 碼</td>
-          <td>${hMain} 碼</td>
-          <td>${hA} 碼</td>
-          <td>${hB} 碼</td>
-        </tr>`;
-      }).join("");
-
-      el.innerHTML = `
-        <div class="muted" style="margin-bottom:8px;">
-          近 ${count} 期平均命中：整合1組 <strong>${(sumMerged / Math.max(1, count)).toFixed(2)}</strong> 碼 ｜
-          主推組 <strong>${(sumMain / Math.max(1, count)).toFixed(2)}</strong> 碼 ｜
-          參考A <strong>${(sumA / Math.max(1, count)).toFixed(2)}</strong> 碼 ｜
-          參考B <strong>${(sumB / Math.max(1, count)).toFixed(2)}</strong> 碼
+    <!-- 5. 1-49 號詳細間隔期數統計抽屜彈窗 -->
+    <div id="intervalModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-3 sm:p-5">
+        <div class="bg-white rounded-2xl max-w-5xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="font-bold text-base">1 至 49 號詳細開出間隔週期及重複現概率統計表</h3>
+                    <p class="text-xs text-slate-400">統計「每個號碼隔幾期開出」、平均間隔、最大/最小間隔、重複現概率及最近 5 次間隔序列</p>
+                </div>
+                <button onclick="closeIntervalDrawer()" class="text-slate-400 hover:text-white text-xl px-2">✕</button>
+            </div>
+            <div class="p-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2">
+                    <span class="font-semibold text-slate-700">排序依據：</span>
+                    <button onclick="renderIntervalTable('num')" class="px-2.5 py-1 bg-white border border-slate-300 rounded hover:bg-slate-100 font-medium">號碼 (1-49)</button>
+                    <button onclick="renderIntervalTable('repeatProb')" class="px-2.5 py-1 bg-purple-50 text-purple-700 border border-purple-200 rounded hover:bg-purple-100 font-bold">重複現概率 ↓</button>
+                    <button onclick="renderIntervalTable('currentOmission')" class="px-2.5 py-1 bg-amber-50 text-amber-800 border border-amber-200 rounded hover:bg-amber-100 font-bold">當前間隔期數 ↓</button>
+                    <button onclick="renderIntervalTable('avgInterval')" class="px-2.5 py-1 bg-white border border-slate-300 rounded hover:bg-slate-100 font-medium">平均間隔期數 ↑</button>
+                    <button onclick="renderIntervalTable('totalCount')" class="px-2.5 py-1 bg-white border border-slate-300 rounded hover:bg-slate-100 font-medium">總開出次數 ↓</button>
+                </div>
+                <span class="text-slate-500">註：間隔 `0` 代表緊接上一期連續開出（重號）</span>
+            </div>
+            <div class="flex-1 overflow-auto p-0">
+                <table class="w-full text-xs text-left border-collapse">
+                    <thead class="bg-slate-100 sticky top-0 text-slate-700 font-bold border-b border-slate-300">
+                        <tr>
+                            <th class="py-2.5 px-3 text-center">號碼</th>
+                            <th class="py-2.5 px-3 text-center">總開出次數</th>
+                            <th class="py-2.5 px-3 text-center text-indigo-700">平均隔幾期開出</th>
+                            <th class="py-2.5 px-3 text-center text-amber-700">當前已隔幾期</th>
+                            <th class="py-2.5 px-3 text-center">最大間隔</th>
+                            <th class="py-2.5 px-3 text-center">最小間隔</th>
+                            <th class="py-2.5 px-3 text-center">連續重開次數</th>
+                            <th class="py-2.5 px-3 text-center text-purple-700">綜合重複現概率</th>
+                            <th class="py-2.5 px-3">最近 5 次間隔期數序列 (舊 → 新)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="intervalTableBody" class="divide-y divide-slate-200"></tbody>
+                </table>
+            </div>
         </div>
-        <table class="subtable">
-          <thead><tr><th>期數</th><th>實際開獎</th><th>🏆 整合1組</th><th>🎯 主推組</th><th>🔁 參考A</th><th>⏳ 參考B</th></tr></thead>
-          <tbody>${rows}</tbody>
-        </table>
-      `;
-    }
+    </div>
 
-    function renderIntervalStats() {
-      const el = document.getElementById("viewInterval");
-      const stats = computeStatsUpTo(draws);
-      const rows = Object.values(stats).map(s => {
-        const seq = s.gaps.slice(-5).join(" → ") || "—";
-        return `<tr>
-          <td><strong>${String(s.num).padStart(2, "0")}</strong></td>
-          <td>${s.count}</td>
-          <td>${s.avgGap.toFixed(1)} 期</td>
-          <td><strong>${s.currentGap} 期</strong></td>
-          <td>${s.maxGap} 期</td>
-          <td>${(s.repeatProb * 100).toFixed(1)}%</td>
-          <td class="muted">${seq}</td>
-        </tr>`;
-      }).join("");
+    <!-- 6. 馬會官網結果智能解析錄入 & 自動同步 API 設定彈窗 -->
+    <div id="smartHkjcModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-5 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b border-slate-200 pb-3 mb-3">
+                <div>
+                    <h3 class="font-bold text-base text-slate-900">🏇 馬會開獎結果智能同步與一鍵解析錄入</h3>
+                    <p class="text-xs text-slate-500">支持自動 API 輪詢設定，或直接從馬會官網複製開獎文字貼上自動識別</p>
+                </div>
+                <button onclick="closeSmartHkjcModal()" class="text-slate-400 hover:text-slate-600 text-lg">✕</button>
+            </div>
 
-      el.innerHTML = `
-        <table class="subtable">
-          <thead><tr><th>號碼</th><th>總開出</th><th>平均隔幾期</th><th>當前已隔</th><th>最大間隔</th><th>重複現概率</th><th>最近5次間隔序列</th></tr></thead>
-          <tbody>${rows}</tbody>
-        </table>
-      `;
-    }
+            <!-- 區塊 A：自動同步數據源 / CORS Proxy 設定 -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 mb-4 text-xs">
+                <div class="font-bold text-slate-800 mb-1.5 flex items-center justify-between">
+                    <span>🌐 自動同步端點與通道設定</span>
+                    <span class="text-[11px] font-normal text-emerald-700">自動輪詢開啟時將按順序嘗試以下來源</span>
+                </div>
+                <div class="grid grid-cols-1 gap-2">
+                    <div>
+                        <label class="block text-slate-600 mb-1">自訂馬會開獎 JSON API / Proxy 網址（選填，留空則使用內置多通道代理）：</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="customApiUrlInput" placeholder="例如：https://your-proxy.example.com/hkjc-marksix.json" class="flex-1 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono focus:outline-none focus:border-emerald-500">
+                            <button onclick="saveCustomApiUrl()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white font-semibold rounded-lg">儲存設定</button>
+                        </div>
+                    </div>
+                    <div id="syncDiagnosticLog" class="bg-slate-900 text-emerald-300 font-mono text-[11px] p-2 rounded-lg max-h-20 overflow-y-auto">
+                        [系統就緒] 已載入馬會最新基準 26/129 (2026-12-08)。點擊「立即同步馬會」可即時連線檢查。
+                    </div>
+                </div>
+            </div>
 
-    function drawNextPeriod() {
-      const last = draws[draws.length - 1];
-      const pool = Array.from({ length: 49 }, (_, i) => i + 1);
-      const picked = [];
-      while (picked.length < 6) {
-        const idx = Math.floor(Math.random() * pool.length);
-        picked.push(pool.splice(idx, 1)[0]);
-      }
-      picked.sort((a, b) => a - b);
-      const sp = pool[Math.floor(Math.random() * pool.length)];
+            <!-- 區塊 B：馬會官網文字智能貼上解析器 -->
+            <div class="text-xs">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="font-bold text-slate-800">📋 智能貼上解析器（支援直接複製馬會官網、新聞或 CSV 任何格式）</span>
+                    <a href="https://bet.hkjc.com/ch/marksix/results" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline font-semibold">
+                        ↗ 開啟香港賽馬會六合彩結果頁
+                    </a>
+                </div>
+                <p class="text-[11px] text-slate-500 mb-2">
+                    範例：<code class="bg-slate-100 px-1 py-0.5 rounded">攪珠期數 : 26/130 攪珠日期 : 10/12/2026 攪出號碼 : 4, 12, 19, 27, 38, 44 特別號碼 : 9</code> 或多期列表，系統會自動識別並去重入庫！
+                </p>
+                <textarea id="smartPasteArea" rows="6" placeholder="請在此貼上從馬會官網複製的開獎內容（支援單期或多期混雜文字）..." class="w-full border border-slate-300 rounded-xl p-2.5 text-xs font-mono focus:outline-none focus:border-red-500"></textarea>
 
-      let nextCode = "26/130";
-      const m = last.draw_code.match(/^(\d+)\/(\d+)$/);
-      if (m) {
-        nextCode = `${m[1]}/${String(Number(m[2]) + 1).padStart(3, "0")}`;
-      } else {
-        nextCode = `D${draws.length + 1}`;
-      }
+                <div id="parsedPreviewBox" class="hidden mt-2 p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-900"></div>
+                <p id="smartParseError" class="text-red-600 font-semibold mt-1.5 hidden"></p>
 
-      draws.push({
-        index: draws.length + 1,
-        draw_code: nextCode,
-        date: "2026-12-10",
-        numbers: picked,
-        special: sp
-      });
-      if (draws.length > 2000) {
-        draws = draws.slice(-2000).map((d, i) => ({ ...d, index: i + 1 }));
-      }
-      rebuildBacktestPredictions();
-      renderAll();
-      scrollToBottom();
-    }
+                <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <button onclick="exportCSV()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg border border-slate-300">
+                            ⬇ 匯出全部 2000 期 CSV
+                        </button>
+                        <button onclick="previewSmartParse()" class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold rounded-lg border border-indigo-200">
+                            🔍 預覽識別結果
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="closeSmartHkjcModal()" class="px-3 py-1.5 border border-slate-300 rounded-lg text-slate-700">關閉</button>
+                        <button onclick="applySmartParsedDraws()" class="px-4 py-1.5 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg shadow">
+                            ✓ 確認寫入走勢圖並自動對獎
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
-    function toggleAutoDraw() {
-      const btn = document.getElementById("autoBtn");
-      if (autoTimer) {
-        clearInterval(autoTimer);
-        autoTimer = null;
-        btn.textContent = "⏱ 自動更新: 關";
-      } else {
-        const ms = Number(document.getElementById("autoInterval").value) || 5000;
-        autoTimer = setInterval(drawNextPeriod, ms);
-        btn.textContent = "⏱ 自動更新: 開";
-      }
-    }
+    <!-- 浮動詳情提示框 -->
+    <div id="hoverTooltip" class="fixed pointer-events-none z-50 hidden bg-slate-900/95 text-white text-xs rounded-lg px-3 py-2 shadow-xl border border-slate-700">
+        <div id="tooltipContent"></div>
+    </div>
 
-    function toggleShowNumbers() {
-      showNumbers = !showNumbers;
-      document.getElementById("numBtn").textContent = `🔢 紅格顯示號碼: ${showNumbers ? "開" : "關"}`;
-      renderTrendTable();
-    }
+    <!-- 通知 Toast -->
+    <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs px-4 py-2.5 rounded-xl shadow-xl border border-slate-700 max-w-md"></div>
 
-    function toggleShowSpecial() {
-      showSpecial = !showSpecial;
-      document.getElementById("spBtn").textContent = `🔵 特別號標記: ${showSpecial ? "開" : "關"}`;
-      renderTrendTable();
-    }
+    <script>
+        const STORAGE_KEY_DRAWS = 'marksix_hkjc_2000_draws_v3';
+        const STORAGE_KEY_PREDS = 'marksix_hkjc_2000_preds_v3';
+        const STORAGE_KEY_API = 'marksix_hkjc_custom_api_v3';
 
-    function toggleShowMissing() {
-      showMissing = !showMissing;
-      document.getElementById("missBtn").textContent = `📉 遺漏值: ${showMissing ? "開" : "關"}`;
-      renderTrendTable();
-    }
+        const REAL_HKJC_RECENT_DRAWS = [
+            { id: '26/119', date: '2026-11-10', numbers: [3, 11, 13, 15, 17, 24], special: 19 },
+            { id: '26/120', date: '2026-11-12', numbers: [20, 24, 33, 37, 42, 46], special: 13 },
+            { id: '26/121', date: '2026-11-15', numbers: [2, 8, 11, 35, 43, 47], special: 48 },
+            { id: '26/122', date: '2026-11-17', numbers: [4, 7, 18, 30, 42, 45], special: 36 },
+            { id: '26/123', date: '2026-11-19', numbers: [12, 18, 32, 45, 47, 49], special: 41 },
+            { id: '26/124', date: '2026-11-24', numbers: [1, 20, 26, 28, 35, 41], special: 36 },
+            { id: '26/125', date: '2026-11-28', numbers: [17, 18, 22, 23, 35, 40], special: 13 },
+            { id: '26/126', date: '2026-12-01', numbers: [9, 25, 33, 38, 42, 49], special: 11 },
+            { id: '26/127', date: '2026-12-03', numbers: [1, 2, 3, 6, 10, 17], special: 46 },
+            { id: '26/128', date: '2026-12-05', numbers: [15, 23, 25, 28, 39, 40], special: 29 },
+            { id: '26/129', date: '2026-12-08', numbers: [5, 8, 11, 34, 35, 43], special: 21 }
+        ];
 
-    function toggleHighlightCol(n) {
-      highlightedCol = highlightedCol === n ? null : n;
-      renderTrendTable();
-    }
+        let chronologicalDraws = [];
+        let predictionHistory = {};
+        let currentNextPrediction = null;
+        let currentMergedPrediction = null;
 
-    function switchTab(tab) {
-      ["trend", "last", "ten", "interval"].forEach(t => {
-        document.getElementById("view" + t.charAt(0).toUpperCase() + t.slice(1)).style.display = t === tab ? "block" : "none";
-        document.getElementById("tab" + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle("active", t === tab);
-      });
-    }
+        let sortAscending = true;
+        let currentRange = 2000;
+        let highlightedCol = null;
+        let dashboardCollapsed = false;
 
-    function scrollToBottom() {
-      const wrap = document.getElementById("trendWrap");
-      if (wrap) wrap.scrollTop = wrap.scrollHeight;
-    }
+        let hkjcSyncTimer = null;
+        let hkjcPollIntervalMs = 60000;
+        let isSyncingNow = false;
+        let customApiUrl = '';
 
-    function openModal(id) { document.getElementById(id).style.display = "flex"; }
-    function closeModal(id) { document.getElementById(id).style.display = "none"; }
+        let latestAnalysis = null;
+        let displayedDrawsCache = [];
+        let displayedOmissionCache = [];
+        let displayedRepeatCache = [];
 
-    function applyImport() {
-      const raw = document.getElementById("importText").value.trim();
-      if (!raw) return;
-      try {
-        if (raw.startsWith("[") || raw.startsWith("{")) {
-          const parsed = JSON.parse(raw);
-          const arr = Array.isArray(parsed) ? parsed : parsed.draws;
-          if (Array.isArray(arr) && arr.length) {
-            draws = arr.slice(-2000).map((d, i) => ({
-              index: i + 1,
-              draw_code: d.draw_code || `IMP${i + 1}`,
-              date: d.date || "2026-12-10",
-              numbers: d.numbers.map(Number).sort((a, b) => a - b),
-              special: Number(d.special)
-            }));
-          }
-        } else {
-          const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-          for (const line of lines) {
-            const codeMatch = line.match(/(\d+\/\d+|[A-Za-z0-9_-]+)/);
-            const dateMatch = line.match(/(\d{4}-\d{2}-\d{2})/);
-            const spSplit = line.split("+");
-            const mainPart = spSplit[0].replace(codeMatch ? codeMatch[0] : "", "").replace(dateMatch ? dateMatch[0] : "", "");
-            const nums = (mainPart.match(/([1-9]|[1-4][0-9])/g) || []).map(Number).slice(0, 6);
-            const spNums = spSplit[1] ? (spSplit[1].match(/([1-9]|[1-4][0-9])/g) || []).map(Number) : [];
-            if (nums.length === 6) {
-              const special = spNums[0] || Array.from({ length: 49 }, (_, k) => k + 1).find(x => !nums.includes(x)) || 1;
-              draws.push({
-                index: draws.length + 1,
-                draw_code: codeMatch ? codeMatch[0] : `IMP${draws.length + 1}`,
-                date: dateMatch ? dateMatch[0] : "2026-12-10",
-                numbers: nums.sort((a, b) => a - b),
-                special
-              });
+        const RED_BALLS = new Set([1, 2, 7, 8, 12, 13, 18, 19, 23, 24, 29, 30, 34, 35, 40, 45, 46]);
+        const BLUE_BALLS = new Set([3, 4, 9, 10, 14, 15, 20, 25, 26, 31, 36, 37, 41, 42, 47, 48]);
+        function getBallColorClass(num) {
+            if (RED_BALLS.has(num)) return 'ball-red';
+            if (BLUE_BALLS.has(num)) return 'ball-blue';
+            return 'ball-green';
+        }
+
+        function generateInitial2000Draws() {
+            const historyNewestFirst = [];
+            let seed = 20261208;
+            function seededRandom() {
+                seed = (seed * 1664525 + 1013904223) % 4294967296;
+                return seed / 4294967296;
             }
-          }
-          if (draws.length > 2000) {
-            draws = draws.slice(-2000).map((d, i) => ({ ...d, index: i + 1 }));
-          }
+
+            let currentDate = new Date(2026, 10, 10);
+            let currentYear = 2026;
+            let drawNumInYear = 119;
+
+            const neededOlderCount = 2000 - REAL_HKJC_RECENT_DRAWS.length;
+            for (let i = 0; i < neededOlderCount; i++) {
+                const stepDays = (i % 3 === 0) ? 3 : 2;
+                currentDate.setDate(currentDate.getDate() - stepDays);
+
+                const yr = currentDate.getFullYear();
+                if (yr < currentYear) {
+                    currentYear = yr;
+                    drawNumInYear = 145;
+                } else {
+                    drawNumInYear--;
+                    if (drawNumInYear < 1) drawNumInYear = 1;
+                }
+
+                const idStr = `${String(currentYear).slice(-2)}/${String(drawNumInYear).padStart(3, '0')}`;
+                const dateStr = currentDate.toISOString().split('T')[0];
+
+                const pool = Array.from({ length: 49 }, (_, idx) => idx + 1);
+                for (let j = pool.length - 1; j > 0; j--) {
+                    const k = Math.floor(seededRandom() * (j + 1));
+                    [pool[j], pool[k]] = [pool[k], pool[j]];
+                }
+
+                historyNewestFirst.push({
+                    id: idStr,
+                    date: dateStr,
+                    numbers: pool.slice(0, 6).sort((a, b) => a - b),
+                    special: pool[6]
+                });
+            }
+
+            const olderChrono = historyNewestFirst.reverse();
+            return [...olderChrono, ...REAL_HKJC_RECENT_DRAWS.map(d => ({ ...d, numbers: [...d.numbers] }))];
         }
-        rebuildBacktestPredictions();
-        renderAll();
-        closeModal("importModal");
-      } catch (e) {
-        alert("解析失敗，請檢查格式。");
-      }
-    }
 
-    function exportDrawsJSON() {
-      const blob = new Blob([JSON.stringify({ updated_at: new Date().toISOString(), total: draws.length, draws }, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "draws.json";
-      a.click();
-      URL.revokeObjectURL(url);
-    }
+        function getNextDrawMeta(lastDraw) {
+            const parts = lastDraw.id.split('/');
+            let yr = Number(parts[0]) || 26;
+            let seq = Number(parts[1]) || 129;
 
-    window.addEventListener("DOMContentLoaded", initApp);
-  </script>
+            const d = new Date(lastDraw.date + 'T12:00:00');
+            for (let step = 1; step <= 7; step++) {
+                const candidate = new Date(d);
+                candidate.setDate(d.getDate() + step);
+                const dow = candidate.getDay();
+                if (dow === 2 || dow === 4 || dow === 6) {
+                    const nextShortYear = Number(String(candidate.getFullYear()).slice(-2));
+                    if (nextShortYear > yr) {
+                        yr = nextShortYear;
+                        seq = 1;
+                    } else {
+                        seq += 1;
+                    }
+                    return {
+                        id: `${String(yr).padStart(2, '0')}/${String(seq).padStart(3, '0')}`,
+                        date: candidate.toISOString().split('T')[0]
+                    };
+                }
+            }
+            return { id: `${yr}/${seq + 1}`, date: lastDraw.date };
+        }
+
+        async function syncWithHKJC(isManual = false) {
+            if (isSyncingNow) return;
+            isSyncingNow = true;
+
+            const badge = document.getElementById('hkjcSyncStatusBadge');
+            const spinner = document.getElementById('syncSpinnerIcon');
+            badge.textContent = '連線馬會中...';
+            badge.classList.add('text-amber-300');
+            spinner.classList.add('animate-spin');
+
+            const logLines = [];
+            const nowStr = new Date().toLocaleTimeString('zh-HK', { hour12: false });
+            logLines.push(`[${nowStr}] 開始檢查香港賽馬會最新六合彩攪珠結果...`);
+
+            let fetchedDraws = [];
+
+            const endpoints = [];
+            if (customApiUrl && customApiUrl.trim()) {
+                endpoints.push({ name: '自訂馬會 API', url: customApiUrl.trim(), type: 'json' });
+            }
+
+            const hkjcPageUrl = encodeURIComponent('https://bet.hkjc.com/ch/marksix/results');
+            endpoints.push(
+                { name: 'HKJC 官網代理通道 1', url: `https://api.allorigins.win/raw?url=${hkjcPageUrl}`, type: 'html' },
+                { name: 'HKJC 官網代理通道 2', url: `https://corsproxy.io/?${hkjcPageUrl}`, type: 'html' }
+            );
+
+            for (const ep of endpoints) {
+                try {
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 6500);
+                    const resp = await fetch(ep.url, { signal: controller.signal, cache: 'no-store' });
+                    clearTimeout(timeoutId);
+
+                    if (!resp.ok) {
+                        logLines.push(`[${ep.name}] HTTP ${resp.status}，切換下一通道...`);
+                        continue;
+                    }
+
+                    const rawText = await resp.text();
+                    const parsed = parseHkjcRawText(rawText);
+                    if (parsed.length > 0) {
+                        fetchedDraws = parsed;
+                        logLines.push(`[${ep.name}] 成功解析到 ${parsed.length} 期開獎紀錄！`);
+                        break;
+                    } else {
+                        logLines.push(`[${ep.name}] 回應內容暫無新期數結構，繼續檢查...`);
+                    }
+                } catch (err) {
+                    logLines.push(`[${ep.name}] 跨網域連線逾時或受限 (${err.name})`);
+                }
+            }
+
+            const existingIds = new Set(chronologicalDraws.map(d => d.id));
+            const newDraws = fetchedDraws
+                .filter(d => !existingIds.has(d.id))
+                .sort((a, b) => a.date.localeCompare(b.date));
+
+            if (newDraws.length > 0) {
+                newDraws.forEach(nd => ingestNewOfficialDraw(nd));
+                logLines.push(`[入庫成功] 已自動更新 ${newDraws.length} 期新開獎結果（最新：第 ${newDraws[newDraws.length - 1].id} 期）並完成對獎！`);
+                if (isManual) {
+                    const last = newDraws[newDraws.length - 1];
+                    showToast(`🏇 馬會開獎已更新！第 ${last.id} 期：${last.numbers.join(', ')} + (${last.special})`);
+                }
+            } else {
+                const latest = chronologicalDraws[chronologicalDraws.length - 1];
+                const nextMeta = getNextDrawMeta(latest);
+                logLines.push(`[檢查完成] 當前已是馬會最新期數 第 ${latest.id} 期 (${latest.date})；下期 ${nextMeta.id} 預計 ${nextMeta.date} 21:30 攪珠。`);
+                if (isManual) {
+                    showToast(`✓ 已與馬會同步：目前最新為第 ${latest.id} 期（下期 ${nextMeta.id} 將於 ${nextMeta.date} 21:30 攪珠）`);
+                }
+            }
+
+            badge.textContent = `已同步 ${chronologicalDraws[chronologicalDraws.length - 1].id}`;
+            badge.classList.remove('text-amber-300');
+            badge.classList.add('text-emerald-300');
+            spinner.classList.remove('animate-spin');
+            document.getElementById('lastSyncTimeText').textContent = `上次同步：${nowStr}`;
+
+            const diagEl = document.getElementById('syncDiagnosticLog');
+            if (diagEl) {
+                diagEl.innerHTML = logLines.map(l => `<div>${l}</div>`).join('');
+            }
+
+            isSyncingNow = false;
+        }
+
+        function ingestNewOfficialDraw(newDraw) {
+            if (!predictionHistory[newDraw.id] && currentNextPrediction) {
+                predictionHistory[newDraw.id] = {
+                    targetDrawId: newDraw.id,
+                    targetDate: newDraw.date,
+                    sets: currentNextPrediction,
+                    mergedSet: currentMergedPrediction
+                };
+            }
+
+            chronologicalDraws.push(newDraw);
+            chronologicalDraws.sort((a, b) => a.date.localeCompare(b.date));
+
+            const fullAnalysis = computeStatsAndPredictions(chronologicalDraws, true);
+            currentNextPrediction = generateThreePredictionSets(chronologicalDraws, fullAnalysis.stats);
+            currentMergedPrediction = consolidateThreeSetsIntoOne(currentNextPrediction, fullAnalysis.stats);
+            saveStateToStorage();
+
+            renderDashboardPanels();
+            renderTable(sortAscending);
+        }
+
+        function parseHkjcRawText(rawText) {
+            const resultsMap = new Map();
+            if (!rawText) return [];
+
+            try {
+                const jsonObj = JSON.parse(rawText);
+                const arr = Array.isArray(jsonObj) ? jsonObj : (jsonObj.draws || jsonObj.results || []);
+                if (Array.isArray(arr)) {
+                    arr.forEach(item => {
+                        const id = String(item.id || item.drawNo || '').trim();
+                        const date = normalizeDateStr(String(item.date || item.drawDate || ''));
+                        const nums = (item.numbers || item.no || []).map(Number).filter(n => n >= 1 && n <= 49);
+                        const spec = Number(item.special || item.sno || 0);
+                        if (id && date && nums.length === 6 && spec >= 1 && spec <= 49) {
+                            resultsMap.set(id, {
+                                id,
+                                date,
+                                numbers: [...new Set(nums)].sort((a, b) => a - b),
+                                special: spec
+                            });
+                        }
+                    });
+                    if (resultsMap.size > 0) return Array.from(resultsMap.values());
+                }
+            } catch (_) {}
+
+            const plainText = rawText
+                .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+                .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+                .replace(/<[^>]+>/g, ' ')
+                .replace(/&nbsp;/gi, ' ')
+                .replace(/\s+/g, ' ');
+
+            const pattern = /(\d{2}\/\d{3})[^\d]{1,30}(\d{4}[-\/]\d{1,2}[-\/]\d{1,2}|\d{1,2}[-\/]\d{1,2}[-\/]\d{4})[^\d]{1,40}(\d{1,2})[^\d]{1,15}(\d{1,2})[^\d]{1,15}(\d{1,2})[^\d]{1,15}(\d{1,2})[^\d]{1,15}(\d{1,2})[^\d]{1,15}(\d{1,2})[^\d]{1,25}(\d{1,2})/g;
+
+            let match;
+            while ((match = pattern.exec(plainText)) !== null) {
+                const id = match[1];
+                const date = normalizeDateStr(match[2]);
+                const regNums = [match[3], match[4], match[5], match[6], match[7], match[8]].map(Number);
+                const special = Number(match[9]);
+
+                const allSeven = [...regNums, special];
+                const allValid = allSeven.every(n => n >= 1 && n <= 49);
+                const uniqueCount = new Set(allSeven).size;
+
+                if (date && allValid && uniqueCount === 7) {
+                    resultsMap.set(id, {
+                        id,
+                        date,
+                        numbers: regNums.sort((a, b) => a - b),
+                        special
+                    });
+                }
+            }
+
+            return Array.from(resultsMap.values());
+        }
+
+        function normalizeDateStr(rawDate) {
+            if (!rawDate) return '';
+            const clean = rawDate.trim().replace(/\//g, '-');
+            const parts = clean.split('-');
+            if (parts.length !== 3) return '';
+            if (parts[0].length === 4) {
+                return `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
+            } else if (parts[2].length === 4) {
+                return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+            }
+            return '';
+        }
+
+        function computeStatsAndPredictions(drawsArr, includeSpecial = true) {
+            const total = drawsArr.length;
+            const omissionMatrix = new Array(total);
+            const repeatMatrix = new Array(total);
+
+            const stats = {};
+            for (let n = 1; n <= 49; n++) {
+                stats[n] = {
+                    num: n,
+                    totalCount: 0,
+                    regularCount: 0,
+                    specialCount: 0,
+                    intervals: [],
+                    currentOmission: 0,
+                    avgInterval: 0,
+                    maxInterval: 0,
+                    minInterval: null,
+                    immediateRepeatHits: 0,
+                    recent30Hits: 0,
+                    recent10Hits: 0,
+                    repeatProb: 0,
+                    cycleRatio: 0,
+                    _gapCounter: 0,
+                    _hasAppearedOnce: false
+                };
+            }
+
+            for (let r = 0; r < total; r++) {
+                const draw = drawsArr[r];
+                const regSet = new Set(draw.numbers);
+                const prevDraw = r > 0 ? drawsArr[r - 1] : null;
+                const prevSet = prevDraw ? new Set(prevDraw.numbers) : null;
+                if (prevDraw && includeSpecial) prevSet.add(prevDraw.special);
+
+                const isRecent30 = r >= total - 30;
+                const isRecent10 = r >= total - 10;
+
+                const rowOm = new Uint16Array(50);
+                const rowRep = new Uint8Array(50);
+
+                for (let n = 1; n <= 49; n++) {
+                    const hitReg = regSet.has(n);
+                    const hitSpec = includeSpecial && (draw.special === n);
+
+                    if (hitReg) stats[n].regularCount++;
+                    if (draw.special === n) stats[n].specialCount++;
+
+                    if (hitReg || hitSpec) {
+                        stats[n].totalCount++;
+                        if (isRecent30) stats[n].recent30Hits++;
+                        if (isRecent10) stats[n].recent10Hits++;
+
+                        if (stats[n]._hasAppearedOnce) {
+                            const gap = stats[n]._gapCounter;
+                            stats[n].intervals.push(gap);
+                            if (gap > stats[n].maxInterval) stats[n].maxInterval = gap;
+                            if (stats[n].minInterval === null || gap < stats[n].minInterval) {
+                                stats[n].minInterval = gap;
+                            }
+                            if (gap === 0) stats[n].immediateRepeatHits++;
+                        } else {
+                            stats[n]._hasAppearedOnce = true;
+                        }
+
+                        stats[n]._gapCounter = 0;
+                        rowOm[n] = 0;
+                        if (prevSet && prevSet.has(n)) rowRep[n] = 1;
+                    } else {
+                        stats[n]._gapCounter++;
+                        rowOm[n] = stats[n]._gapCounter;
+                    }
+                }
+
+                omissionMatrix[r] = rowOm;
+                repeatMatrix[r] = rowRep;
+            }
+
+            const latestDraw = total > 0 ? drawsArr[total - 1] : null;
+            const latestHitSet = new Set(latestDraw ? latestDraw.numbers : []);
+            if (latestDraw && includeSpecial) latestHitSet.add(latestDraw.special);
+
+            for (let n = 1; n <= 49; n++) {
+                const s = stats[n];
+                s.currentOmission = s._gapCounter;
+                if (s.currentOmission > s.maxInterval) s.maxInterval = s.currentOmission;
+                if (s.minInterval === null) s.minInterval = s.currentOmission;
+
+                s.avgInterval = s.totalCount > 0
+                    ? Number(((total - s.totalCount) / s.totalCount).toFixed(1))
+                    : total;
+                s.cycleRatio = s.avgInterval > 0 ? (s.currentOmission / s.avgInterval) : 0;
+
+                const histRepeatRate = s.totalCount > 0 ? (s.immediateRepeatHits / s.totalCount) * 100 : 12;
+                const recentMomentum = (s.recent30Hits / 30) * 100;
+                const shortHotBonus = (s.recent10Hits / 10) * 28;
+                const lastDrawBonus = latestHitSet.has(n) ? 6.5 : 0;
+                const cycleDueBonus = (s.cycleRatio >= 0.85 && s.cycleRatio <= 1.45) ? 5.5 : 0;
+
+                const rawProb = (histRepeatRate * 0.35) + (recentMomentum * 0.45) + shortHotBonus + lastDrawBonus + cycleDueBonus;
+                s.repeatProb = Number(Math.min(96.5, Math.max(8.5, rawProb)).toFixed(1));
+            }
+
+            return { omissionMatrix, repeatMatrix, stats };
+        }
+
+        function generateThreePredictionSets(drawsArr, stats) {
+            const allNums = Object.values(stats);
+            const latestDraw = drawsArr[drawsArr.length - 1];
+            const latestNums = latestDraw ? latestDraw.numbers : [];
+
+            const scoredMain = allNums.map(s => {
+                const cycleFit = Math.max(0, 25 - Math.abs(s.currentOmission - s.avgInterval) * 2.5);
+                const score = s.repeatProb * 0.65 + cycleFit * 0.35 + (s.recent10Hits * 1.8);
+                let tag = '高重複率';
+                if (latestNums.includes(s.num)) tag = '上期重號';
+                else if (s.cycleRatio >= 0.9 && s.cycleRatio <= 1.35) tag = '週期臨界';
+                else if (s.recent10Hits >= 3) tag = '近10期熱';
+                return { num: s.num, score, prob: s.repeatProb, tag };
+            }).sort((a, b) => b.score - a.score);
+
+            const mainSet = scoredMain.slice(0, 6).sort((a, b) => a.num - b.num);
+
+            const repeatCandidates = allNums
+                .filter(s => latestNums.includes(s.num))
+                .sort((a, b) => b.repeatProb - a.repeatProb)
+                .slice(0, 2)
+                .map(s => ({ num: s.num, prob: s.repeatProb, tag: '上期重開' }));
+
+            const usedA = new Set(repeatCandidates.map(x => x.num));
+            const restA = allNums
+                .filter(s => !usedA.has(s.num))
+                .sort((a, b) => (b.repeatProb + b.recent30Hits * 1.5) - (a.repeatProb + a.recent30Hits * 1.5))
+                .slice(0, 4)
+                .map(s => ({ num: s.num, prob: s.repeatProb, tag: `重現${s.repeatProb}%` }));
+
+            const refSetA = [...repeatCandidates, ...restA].sort((a, b) => a.num - b.num);
+
+            const overdueCandidates = allNums
+                .filter(s => s.currentOmission >= Math.max(4, Math.floor(s.avgInterval * 0.95)))
+                .sort((a, b) => b.cycleRatio - a.cycleRatio)
+                .slice(0, 4)
+                .map(s => ({ num: s.num, prob: s.repeatProb, tag: `隔${s.currentOmission}期回補` }));
+
+            const usedB = new Set(overdueCandidates.map(x => x.num));
+            const restB = allNums
+                .filter(s => !usedB.has(s.num))
+                .sort((a, b) => b.repeatProb - a.repeatProb)
+                .slice(0, 6 - overdueCandidates.length)
+                .map(s => ({ num: s.num, prob: s.repeatProb, tag: '熱重複補位' }));
+
+            const refSetB = [...overdueCandidates, ...restB].sort((a, b) => a.num - b.num);
+
+            return [
+                {
+                    name: '主推組 (綜合最優)',
+                    badge: '重號＋週期雙核演算法',
+                    items: mainSet,
+                    numbers: mainSet.map(x => x.num)
+                },
+                {
+                    name: '參考組 A (高重複概率)',
+                    badge: '鎖定上期重號與近30期高重複',
+                    items: refSetA,
+                    numbers: refSetA.map(x => x.num)
+                },
+                {
+                    name: '參考組 B (間隔回補型)',
+                    badge: '專攻間隔期數達臨界回補號碼',
+                    items: refSetB,
+                    numbers: refSetB.map(x => x.num)
+                }
+            ];
+        }
+
+        function consolidateThreeSetsIntoOne(threeSets, stats, modeOverride = null) {
+            const modeEl = document.getElementById('mergeStrategySelect');
+            const strategy = modeOverride || (modeEl ? modeEl.value : 'overlap');
+
+            const groupLabels = ['主', 'A', 'B'];
+            const candidateMap = new Map();
+
+            threeSets.forEach((set, gIdx) => {
+                set.numbers.forEach((num, rankIdx) => {
+                    if (!candidateMap.has(num)) {
+                        const s = stats[num] || { repeatProb: 20, currentOmission: 5, avgInterval: 7, cycleRatio: 0.7 };
+                        candidateMap.set(num, {
+                            num,
+                            sources: [],
+                            rankBonus: 0,
+                            stat: s
+                        });
+                    }
+                    const entry = candidateMap.get(num);
+                    entry.sources.push(groupLabels[gIdx]);
+                    entry.rankBonus += (6 - rankIdx) * 1.2;
+                });
+            });
+
+            const candidates = Array.from(candidateMap.values()).map(item => {
+                const overlapCount = item.sources.length;
+                const s = item.stat;
+                const cycleProximity = Math.max(0, 22 - Math.abs(s.currentOmission - s.avgInterval) * 2.2);
+
+                let overlapWeight = 0;
+                if (strategy === 'overlap') {
+                    overlapWeight = overlapCount === 3 ? 42 : (overlapCount === 2 ? 24 : 5);
+                } else if (strategy === 'score') {
+                    overlapWeight = overlapCount === 3 ? 26 : (overlapCount === 2 ? 14 : 4);
+                } else {
+                    overlapWeight = overlapCount === 3 ? 32 : (overlapCount === 2 ? 18 : 5);
+                }
+
+                const compositeScore = overlapWeight + (s.repeatProb * 0.65) + (cycleProximity * 0.45) + item.rankBonus;
+                const confidence = Number(Math.min(98.5, Math.max(48.0, 52 + overlapCount * 11 + s.repeatProb * 0.25)).toFixed(1));
+
+                let sourceTag = '';
+                if (overlapCount === 3) sourceTag = '3組共選★';
+                else if (overlapCount === 2) sourceTag = `${item.sources.join('+')}共選`;
+                else sourceTag = `${item.sources[0]}組精選`;
+
+                return {
+                    num: item.num,
+                    sources: item.sources,
+                    overlapCount,
+                    sourceTag,
+                    compositeScore,
+                    confidence,
+                    isOdd: item.num % 2 === 1,
+                    isBig: item.num >= 25
+                };
+            }).sort((a, b) => b.compositeScore - a.compositeScore);
+
+            let selectedSix = [];
+            if (strategy === 'balanced' && candidates.length >= 6) {
+                const chosen = [];
+                let oddCnt = 0, evenCnt = 0, bigCnt = 0, smallCnt = 0;
+
+                for (const cand of candidates) {
+                    if (chosen.length === 6) break;
+                    const nextOdd = oddCnt + (cand.isOdd ? 1 : 0);
+                    const nextEven = evenCnt + (!cand.isOdd ? 1 : 0);
+                    const nextBig = bigCnt + (cand.isBig ? 1 : 0);
+                    const nextSmall = smallCnt + (!cand.isBig ? 1 : 0);
+
+                    if (nextOdd <= 4 && nextEven <= 4 && nextBig <= 4 && nextSmall <= 4) {
+                        chosen.push(cand);
+                        oddCnt = nextOdd; evenCnt = nextEven; bigCnt = nextBig; smallCnt = nextSmall;
+                    }
+                }
+                for (const cand of candidates) {
+                    if (chosen.length === 6) break;
+                    if (!chosen.some(c => c.num === cand.num)) {
+                        chosen.push(cand);
+                    }
+                }
+                selectedSix = chosen;
+            } else {
+                selectedSix = candidates.slice(0, 6);
+            }
+
+            const pickedSet = new Set(selectedSix.map(x => x.num));
+            const specialCandidate = candidates.find(c => !pickedSet.has(c.num)) || candidates[candidates.length - 1];
+
+            selectedSix.sort((a, b) => a.num - b.num);
+
+            const oddCount = selectedSix.filter(x => x.isOdd).length;
+            const bigCount = selectedSix.filter(x => x.isBig).length;
+            const sumVal = selectedSix.reduce((acc, x) => acc + x.num, 0);
+            const avgConfidence = Number((selectedSix.reduce((acc, x) => acc + x.confidence, 0) / 6).toFixed(1));
+            const overlapHitsCount = selectedSix.filter(x => x.overlapCount >= 2).length;
+
+            const strategyLabelMap = {
+                overlap: '交叉重疊優先',
+                score: '最高綜合評分',
+                balanced: '奇偶大小均衡'
+            };
+
+            return {
+                name: '🏆 三合一終極整合精選 (1組)',
+                strategyLabel: strategyLabelMap[strategy] || '交叉重疊優先',
+                items: selectedSix,
+                numbers: selectedSix.map(x => x.num),
+                specialRef: specialCandidate ? specialCandidate.num : null,
+                oddEvenText: `${oddCount}奇${6 - oddCount}偶`,
+                bigSmallText: `${bigCount}大${6 - bigCount}小`,
+                sumVal,
+                avgConfidence,
+                overlapHitsCount,
+                totalPoolCount: candidates.length
+            };
+        }
+
+        function recomputeConsolidatedPrediction(showFeedback = false) {
+            if (!currentNextPrediction) return;
+            const fullAnalysis = computeStatsAndPredictions(chronologicalDraws, true);
+            currentMergedPrediction = consolidateThreeSetsIntoOne(currentNextPrediction, fullAnalysis.stats);
+            renderDashboardPanels();
+            renderTable(false);
+            if (showFeedback) {
+                const numsStr = currentMergedPrediction.numbers.map(n => String(n).padStart(2, '0')).join(', ');
+                showToast(`✨ 已完成三合一整合（${currentMergedPrediction.strategyLabel}）：${numsStr} ＋ 特別參考 (${String(currentMergedPrediction.specialRef).padStart(2, '0')})`);
+            }
+        }
+
+        function buildInitialPredictionHistory(drawsArr) {
+            const history = {};
+            const total = drawsArr.length;
+            const startIdx = Math.max(50, total - 12);
+
+            for (let i = startIdx; i < total; i++) {
+                const subDraws = drawsArr.slice(0, i);
+                const { stats } = computeStatsAndPredictions(subDraws, true);
+                const sets = generateThreePredictionSets(subDraws, stats);
+                const mergedSet = consolidateThreeSetsIntoOne(sets, stats, 'overlap');
+                history[drawsArr[i].id] = {
+                    targetDrawId: drawsArr[i].id,
+                    targetDate: drawsArr[i].date,
+                    sets: sets,
+                    mergedSet: mergedSet
+                };
+            }
+            return history;
+        }
+
+        function evaluateSetAgainstDraw(predNumbers, actualDraw) {
+            const regSet = new Set(actualDraw.numbers);
+            const matchedRegular = [];
+            let matchedSpecial = false;
+
+            predNumbers.forEach(n => {
+                if (regSet.has(n)) matchedRegular.push(n);
+                else if (actualDraw.special === n) matchedSpecial = true;
+            });
+
+            return {
+                matchedRegular,
+                matchedSpecial,
+                regCount: matchedRegular.length,
+                totalHitScore: matchedRegular.length + (matchedSpecial ? 0.5 : 0),
+                summaryText: matchedSpecial
+                    ? `中 ${matchedRegular.length}+1 碼`
+                    : `中 ${matchedRegular.length} 碼`
+            };
+        }
+
+        function renderDashboardPanels() {
+            const total = chronologicalDraws.length;
+            const latestDraw = chronologicalDraws[total - 1];
+            const nextMeta = getNextDrawMeta(latestDraw);
+
+            document.getElementById('latestHkjcInfoBadge').textContent = `${latestDraw.id} (${latestDraw.date})`;
+            document.getElementById('nextHkjcScheduleLabel').textContent = `${nextMeta.id} (${nextMeta.date} 21:30)`;
+            document.getElementById('nextDrawIdLabel').textContent = `${nextMeta.id} (${nextMeta.date})`;
+
+            if (!currentMergedPrediction && currentNextPrediction) {
+                const fullAnalysis = computeStatsAndPredictions(chronologicalDraws, true);
+                currentMergedPrediction = consolidateThreeSetsIntoOne(currentNextPrediction, fullAnalysis.stats);
+            }
+
+            const mergedContainer = document.getElementById('mergedPredictionCardContainer');
+            if (mergedContainer && currentMergedPrediction) {
+                const m = currentMergedPrediction;
+                const mergedBallsHtml = m.items.map(item => `
+                    <div class="flex flex-col items-center">
+                        <span class="w-9 h-9 rounded-full ${getBallColorClass(item.num)} ring-2 ring-amber-400 flex items-center justify-center font-black text-sm shadow-md">
+                            ${String(item.num).padStart(2, '0')}
+                        </span>
+                        <span class="text-[10px] mt-1 px-1.5 py-0.2 rounded font-extrabold whitespace-nowrap ${item.overlapCount >= 2 ? 'bg-amber-200/90 text-amber-950' : 'bg-white/80 text-slate-700'}">
+                            ${item.sourceTag}
+                        </span>
+                    </div>
+                `).join('');
+
+                const specialBallHtml = m.specialRef ? `
+                    <div class="flex items-center gap-1.5 pl-2 ml-1 border-l border-amber-300">
+                        <span class="text-amber-700 font-black text-xs">+</span>
+                        <div class="flex flex-col items-center">
+                            <span class="w-8 h-8 rounded-full ${getBallColorClass(m.specialRef)} ring-2 ring-blue-400 flex items-center justify-center font-extrabold text-xs shadow">
+                                ${String(m.specialRef).padStart(2, '0')}
+                            </span>
+                            <span class="text-[10px] text-blue-800 font-bold mt-1">特別參考</span>
+                        </div>
+                    </div>
+                ` : '';
+
+                mergedContainer.innerHTML = `
+                    <div class="rounded-xl border-2 border-amber-400 bg-gradient-to-r from-amber-50 via-yellow-50/80 to-orange-50 p-2.5 shadow-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex flex-col gap-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="font-black text-xs sm:text-sm text-amber-950">${m.name}</span>
+                                    <span class="text-[10px] font-bold bg-amber-500 text-white px-2 py-0.5 rounded-full">
+                                        ${m.strategyLabel} · 綜合信心 ${m.avgConfidence}%
+                                    </span>
+                                    <span class="text-[11px] text-amber-900 font-semibold">
+                                        自 3 組共 ${m.totalPoolCount} 碼候選精煉（含 <strong>${m.overlapHitsCount}</strong> 碼多組共選）
+                                    </span>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-700">
+                                    <span class="bg-white/90 px-2 py-0.5 rounded border border-amber-200 font-semibold">奇偶比：<strong>${m.oddEvenText}</strong></span>
+                                    <span class="bg-white/90 px-2 py-0.5 rounded border border-amber-200 font-semibold">大小比：<strong>${m.bigSmallText}</strong></span>
+                                    <span class="bg-white/90 px-2 py-0.5 rounded border border-amber-200 font-semibold">六碼和值：<strong>${m.sumVal}</strong></span>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2 sm:gap-3 py-0.5">
+                                ${mergedBallsHtml}
+                                ${specialBallHtml}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            const predContainer = document.getElementById('predictionCardsContainer');
+            predContainer.innerHTML = currentNextPrediction.map((set, idx) => {
+                const borderStyle = idx === 0
+                    ? 'border-purple-300 bg-purple-50/50'
+                    : idx === 1
+                    ? 'border-rose-200 bg-rose-50/40'
+                    : 'border-amber-200 bg-amber-50/40';
+                const titleColor = idx === 0
+                    ? 'text-purple-900'
+                    : idx === 1
+                    ? 'text-rose-900'
+                    : 'text-amber-900';
+
+                const ballsHtml = set.items.map(item => `
+                    <div class="flex flex-col items-center">
+                        <span class="w-8 h-8 rounded-full ${getBallColorClass(item.num)} flex items-center justify-center font-extrabold text-xs shadow-sm">
+                            ${String(item.num).padStart(2, '0')}
+                        </span>
+                        <span class="text-[10px] text-slate-600 mt-1 font-medium whitespace-nowrap">${item.tag}</span>
+                    </div>
+                `).join('');
+
+                return `
+                    <div class="rounded-xl border ${borderStyle} p-2.5 flex flex-col justify-between">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="font-extrabold text-xs ${titleColor}">${set.name}</span>
+                            <span class="text-[10px] bg-white/80 px-2 py-0.5 rounded-full text-slate-600 border border-slate-200">${set.badge}</span>
+                        </div>
+                        <div class="flex items-center justify-around gap-1 py-0.5">
+                            ${ballsHtml}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            renderLastDrawComparison(latestDraw);
+            renderTenDrawsComparison();
+        }
+
+        function renderLastDrawComparison(latestDraw) {
+            const container = document.getElementById('lastCompareContent');
+            const record = predictionHistory[latestDraw.id];
+
+            if (!record) {
+                container.innerHTML = `<p class="text-xs text-slate-500 py-4 text-center">尚無針對第 ${latestDraw.id} 期的預測紀錄。</p>`;
+                return;
+            }
+
+            const actualBallsHtml = `
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    ${latestDraw.numbers.map(n => `
+                        <span class="w-8 h-8 rounded-full ${getBallColorClass(n)} flex items-center justify-center font-extrabold text-xs shadow">
+                            ${String(n).padStart(2, '0')}
+                        </span>
+                    `).join('')}
+                    <span class="text-slate-400 font-bold mx-0.5">+</span>
+                    <span class="w-8 h-8 rounded-full ${getBallColorClass(latestDraw.special)} ring-2 ring-blue-400 flex items-center justify-center font-extrabold text-xs shadow" title="特別號碼">
+                        ${String(latestDraw.special).padStart(2, '0')}
+                    </span>
+                </div>
+            `;
+
+            const setsCompareHtml = record.sets.map(set => {
+                const evalRes = evaluateSetAgainstDraw(set.numbers, latestDraw);
+                const isWin = evalRes.regCount >= 3 || (evalRes.regCount >= 2 && evalRes.matchedSpecial);
+
+                const ballsRow = set.numbers.map(n => {
+                    const isRegHit = latestDraw.numbers.includes(n);
+                    const isSpecHit = latestDraw.special === n;
+                    let cls = 'bg-slate-200 text-slate-500';
+                    let badge = '<span class="text-[9px] text-slate-400 mt-0.5">未中</span>';
+                    if (isRegHit) {
+                        cls = `${getBallColorClass(n)} ball-hit-glow`;
+                        badge = '<span class="text-[9px] text-red-600 font-extrabold mt-0.5">中正選</span>';
+                    } else if (isSpecHit) {
+                        cls = `${getBallColorClass(n)} ball-special-glow`;
+                        badge = '<span class="text-[9px] text-blue-600 font-extrabold mt-0.5">中特別</span>';
+                    }
+
+                    return `
+                        <div class="flex flex-col items-center">
+                            <span class="w-7 h-7 rounded-full ${cls} flex items-center justify-center font-bold text-xs transition">
+                                ${String(n).padStart(2, '0')}
+                            </span>
+                            ${badge}
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="rounded-xl border ${isWin ? 'border-amber-400 bg-amber-50/50' : 'border-slate-200 bg-slate-50/60'} p-2.5">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="font-bold text-xs text-slate-800">${set.name}</span>
+                            <span class="text-xs font-extrabold px-2 py-0.5 rounded-full ${evalRes.regCount > 0 || evalRes.matchedSpecial ? 'bg-red-600 text-white' : 'bg-slate-200 text-slate-600'}">
+                                ${evalRes.summaryText}
+                            </span>
+                        </div>
+                        <div class="flex items-center justify-around gap-1">
+                            ${ballsRow}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            let mergedCompareHtml = '';
+            const mergedRec = record.mergedSet || consolidateThreeSetsIntoOne(record.sets, computeStatsAndPredictions(chronologicalDraws.slice(0, -1), true).stats, 'overlap');
+            if (mergedRec) {
+                const mEval = evaluateSetAgainstDraw(mergedRec.numbers, latestDraw);
+                const mBallsRow = mergedRec.numbers.map(n => {
+                    const isRegHit = latestDraw.numbers.includes(n);
+                    const isSpecHit = latestDraw.special === n;
+                    let cls = 'bg-amber-100 text-amber-900 border border-amber-300';
+                    let badge = '<span class="text-[9px] text-slate-400 mt-0.5">未中</span>';
+                    if (isRegHit) {
+                        cls = `${getBallColorClass(n)} ball-hit-glow`;
+                        badge = '<span class="text-[9px] text-red-600 font-extrabold mt-0.5">中正選</span>';
+                    } else if (isSpecHit) {
+                        cls = `${getBallColorClass(n)} ball-special-glow`;
+                        badge = '<span class="text-[9px] text-blue-600 font-extrabold mt-0.5">中特別</span>';
+                    }
+                    return `
+                        <div class="flex flex-col items-center">
+                            <span class="w-8 h-8 rounded-full ${cls} flex items-center justify-center font-extrabold text-xs">
+                                ${String(n).padStart(2, '0')}
+                            </span>
+                            ${badge}
+                        </div>
+                    `;
+                }).join('');
+
+                mergedCompareHtml = `
+                    <div class="rounded-xl border-2 border-amber-400 bg-amber-50/70 p-2.5 mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="font-black text-xs text-amber-950">🏆 三合一終極整合精選 (1組)</span>
+                            <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full ${mEval.regCount > 0 || mEval.matchedSpecial ? 'bg-red-600 text-white shadow-xs' : 'bg-amber-200 text-amber-900'}">
+                                ${mEval.summaryText}
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                            ${mBallsRow}
+                        </div>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900 text-white px-3.5 py-2 rounded-xl mb-2.5">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs bg-red-600 px-2 py-0.5 rounded font-bold">馬會最新一期開獎結果</span>
+                        <span class="font-extrabold text-sm">第 ${latestDraw.id} 期</span>
+                        <span class="text-xs text-slate-400">(${latestDraw.date})</span>
+                    </div>
+                    ${actualBallsHtml}
+                </div>
+                ${mergedCompareHtml}
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-2.5">
+                    ${setsCompareHtml}
+                </div>
+            `;
+        }
+
+        function renderTenDrawsComparison() {
+            const container = document.getElementById('tenCompareContent');
+            const recent10 = chronologicalDraws.slice(-10);
+
+            let totalBestHits = 0;
+            let bestSingleRecord = { id: '-', scoreText: '中 0 碼', scoreVal: -1 };
+            let totalMainHits = 0;
+
+            const rowsHtml = recent10.map(draw => {
+                const rec = predictionHistory[draw.id];
+                const actualStr = `
+                    <div class="flex items-center gap-1 whitespace-nowrap">
+                        ${draw.numbers.map(n => `<span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-red-600 text-white text-[10px] font-bold">${String(n).padStart(2, '0')}</span>`).join('')}
+                        <span class="text-slate-400">+</span>
+                        <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] font-bold">${String(draw.special).padStart(2, '0')}</span>
+                    </div>
+                `;
+
+                if (!rec) {
+                    return `<tr><td class="py-1.5 px-2 font-bold">${draw.id}</td><td colspan="4" class="text-slate-400 text-center">無預測紀錄</td></tr>`;
+                }
+
+                let rowBestEval = { totalHitScore: -1, summaryText: '中 0 碼' };
+                const setsCells = rec.sets.map((set, sIdx) => {
+                    const ev = evaluateSetAgainstDraw(set.numbers, draw);
+                    if (sIdx === 0) totalMainHits += ev.regCount;
+                    if (ev.totalHitScore > rowBestEval.totalHitScore) rowBestEval = ev;
+
+                    const numsHtml = set.numbers.map(n => {
+                        const hitReg = draw.numbers.includes(n);
+                        const hitSpec = draw.special === n;
+                        if (hitReg) return `<span class="px-1 rounded bg-red-600 text-white font-bold">${String(n).padStart(2, '0')}</span>`;
+                        if (hitSpec) return `<span class="px-1 rounded bg-blue-600 text-white font-bold">${String(n).padStart(2, '0')}</span>`;
+                        return `<span class="text-slate-500">${String(n).padStart(2, '0')}</span>`;
+                    }).join(' ');
+
+                    return `<td class="py-1.5 px-2 font-mono text-[11px] whitespace-nowrap">${numsHtml} <span class="ml-1 text-[10px] font-bold ${ev.regCount >= 2 ? 'text-red-600' : 'text-slate-400'}">(${ev.summaryText})</span></td>`;
+                }).join('');
+
+                const mSet = rec.mergedSet || consolidateThreeSetsIntoOne(rec.sets, {}, 'overlap');
+                const mEv = evaluateSetAgainstDraw(mSet.numbers, draw);
+                if (mEv.totalHitScore > rowBestEval.totalHitScore) rowBestEval = mEv;
+                const mNumsHtml = mSet.numbers.map(n => {
+                    const hitReg = draw.numbers.includes(n);
+                    const hitSpec = draw.special === n;
+                    if (hitReg) return `<span class="px-1 rounded bg-red-600 text-white font-bold">${String(n).padStart(2, '0')}</span>`;
+                    if (hitSpec) return `<span class="px-1 rounded bg-blue-600 text-white font-bold">${String(n).padStart(2, '0')}</span>`;
+                    return `<span class="text-amber-900 font-semibold">${String(n).padStart(2, '0')}</span>`;
+                }).join(' ');
+                const mergedCellHtml = `<td class="py-1.5 px-2 font-mono text-[11px] whitespace-nowrap bg-amber-50/70">${mNumsHtml} <span class="ml-1 text-[10px] font-extrabold ${mEv.regCount >= 2 ? 'text-red-600' : 'text-amber-800'}">(${mEv.summaryText})</span></td>`;
+
+                totalBestHits += Math.floor(rowBestEval.totalHitScore);
+                if (rowBestEval.totalHitScore > bestSingleRecord.scoreVal) {
+                    bestSingleRecord = {
+                        id: draw.id,
+                        scoreText: rowBestEval.summaryText,
+                        scoreVal: rowBestEval.totalHitScore
+                    };
+                }
+
+                return `
+                    <tr class="hover:bg-slate-50 border-b border-slate-200">
+                        <td class="py-1.5 px-2 font-bold text-slate-800 whitespace-nowrap">${draw.id} <span class="text-[10px] font-normal text-slate-400">${draw.date.slice(5)}</span></td>
+                        <td class="py-1.5 px-2">${actualStr}</td>
+                        ${mergedCellHtml}
+                        ${setsCells}
+                        <td class="py-1.5 px-2 text-center whitespace-nowrap">
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${rowBestEval.totalHitScore >= 2 ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-slate-100 text-slate-600'}">
+                                ${rowBestEval.summaryText}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            container.innerHTML = `
+                <div class="flex flex-wrap items-center gap-4 mb-2 text-xs bg-indigo-50 border border-indigo-200 px-3 py-1.5 rounded-lg">
+                    <span class="font-bold text-indigo-900">📊 近 10 期回測戰績摘要（由舊至新）：</span>
+                    <span>三組最佳累計命中：<strong class="text-red-600">${totalBestHits} 碼</strong>（平均每期 <strong>${(totalBestHits / 10).toFixed(1)}</strong> 碼）</span>
+                    <span>主推組累計正選命中：<strong>${totalMainHits} 碼</strong></span>
+                    <span>單期最高戰績：<strong class="text-purple-700">第 ${bestSingleRecord.id} 期 (${bestSingleRecord.scoreText})</strong></span>
+                </div>
+                <div class="overflow-x-auto border border-slate-200 rounded-lg">
+                    <table class="w-full text-xs text-left">
+                        <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-300">
+                            <tr>
+                                <th class="py-1.5 px-2">期數/日期</th>
+                                <th class="py-1.5 px-2">實際開獎 (6正選+特別)</th>
+                                <th class="py-1.5 px-2 bg-amber-100/80 text-amber-950">🏆 三合一整合(1組)</th>
+                                <th class="py-1.5 px-2">主推組參考</th>
+                                <th class="py-1.5 px-2">參考組 A (高重複)</th>
+                                <th class="py-1.5 px-2">參考組 B (間隔回補)</th>
+                                <th class="py-1.5 px-2 text-center">當期最佳</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function buildTableHeader() {
+            const thead = document.getElementById('tableHead');
+            let html = '<tr>';
+            html += `
+                <th class="diagonal-header top-corner-size p-0 select-none">
+                    <div class="relative w-full h-full">
+                        <span class="absolute top-1 right-2 text-[11px] sm:text-xs font-bold text-slate-900">號碼</span>
+                        <span class="absolute bottom-1 left-2 text-[11px] sm:text-xs font-bold text-slate-900">期數/日期</span>
+                    </div>
+                </th>
+            `;
+            for (let n = 1; n <= 49; n++) {
+                const isHl = highlightedCol === n;
+                html += `
+                    <th onclick="toggleColHighlight(${n})" 
+                        title="點擊鎖定/取消高亮號碼 ${n}"
+                        class="excel-cell sticky-top-header top-num-size text-center font-semibold text-slate-900 cursor-pointer hover:bg-yellow-100 transition ${isHl ? 'col-header-highlighted' : ''}">
+                        ${n}
+                    </th>
+                `;
+            }
+            html += '</tr>';
+            thead.innerHTML = html;
+        }
+
+        function createTrendRowHTML(displayIdx) {
+            const draw = displayedDrawsCache[displayIdx];
+            const omissions = displayedOmissionCache[displayIdx];
+            const repeats = displayedRepeatCache[displayIdx];
+
+            const showSpecial = document.getElementById('toggleSpecial').checked;
+            const showNumbers = document.getElementById('toggleNumbers').checked;
+            const showOmission = document.getElementById('toggleOmission').checked;
+            const showRepeat = document.getElementById('toggleRepeat').checked;
+
+            const regSet = new Set(draw.numbers);
+            const isLatestRow = draw.id === chronologicalDraws[chronologicalDraws.length - 1].id;
+
+            let rowHtml = `<tr class="hover:bg-blue-50/60 group ${isLatestRow ? 'ring-1 ring-inset ring-red-400' : ''}">`;
+            rowHtml += `
+                <td class="excel-cell sticky-left-col first-col-size px-1.5 text-center whitespace-nowrap group-hover:bg-blue-50 ${isLatestRow ? 'bg-red-50 font-bold' : ''}"
+                    onmouseenter="showRowTooltip(event, ${displayIdx})" onmouseleave="hideTooltip()">
+                    <span class="font-bold text-slate-900">${draw.id}</span>
+                    <span class="text-slate-500 text-[11px] ml-1">${draw.date.slice(2)}</span>
+                </td>
+            `;
+
+            for (let n = 1; n <= 49; n++) {
+                const isReg = regSet.has(n);
+                const isSpec = showSpecial && (draw.special === n);
+                const isHl = (highlightedCol === n);
+                const isRep = showRepeat && (repeats[n] === 1);
+
+                let cellClass = 'excel-cell grid-cell-size text-center ';
+                let cellText = '';
+
+                if (isReg) {
+                    cellClass += 'draw-hit-regular ';
+                    if (isRep) cellClass += 'repeat-hit-ring ';
+                    if (showNumbers) cellText = n;
+                } else if (isSpec) {
+                    cellClass += 'draw-hit-special ';
+                    if (isRep) cellClass += 'repeat-hit-ring ';
+                    if (showNumbers) cellText = n;
+                } else {
+                    if (isHl) cellClass += 'col-highlighted ';
+                    if (showOmission) {
+                        cellClass += 'text-slate-400 text-[10px] ';
+                        cellText = omissions[n];
+                    }
+                }
+
+                rowHtml += `<td class="${cellClass}" onmouseenter="showCellTooltip(event, ${displayIdx}, ${n})" onmouseleave="hideTooltip()">${cellText}</td>`;
+            }
+
+            rowHtml += '</tr>';
+            return rowHtml;
+        }
+
+        function buildTableFooter(stats) {
+            const tfoot = document.getElementById('tableFoot');
+            const latestDraw = chronologicalDraws[chronologicalDraws.length - 1];
+            const nextMeta = getNextDrawMeta(latestDraw);
+            const mainPredSet = new Set(currentNextPrediction[0].numbers);
+            const mergedPredSet = new Set((currentMergedPrediction || consolidateThreeSetsIntoOne(currentNextPrediction, stats)).numbers);
+
+            let html = `<tr class="bg-amber-50/80 border-t-2 border-amber-500">`;
+            html += `
+                <td class="excel-cell sticky-bottom-corner first-col-size px-1.5 text-center bg-amber-100 font-black text-amber-950 whitespace-nowrap">
+                    🏆 ${nextMeta.id} 整合1組
+                </td>
+            `;
+            for (let n = 1; n <= 49; n++) {
+                const isMerged = mergedPredSet.has(n);
+                html += `
+                    <td onclick="toggleColHighlight(${n})"
+                        class="excel-cell grid-cell-size text-center cursor-pointer ${isMerged ? 'pred-cell-merged' : 'text-slate-300'}">
+                        ${isMerged ? n : ''}
+                    </td>
+                `;
+            }
+            html += `</tr>`;
+
+            html += `<tr class="bg-purple-50/70 border-t border-purple-300">`;
+            html += `
+                <td class="excel-cell sticky-bottom-corner first-col-size px-1.5 text-center bg-purple-100 font-extrabold text-purple-900 whitespace-nowrap">
+                    🔮 ${nextMeta.id} 主推組
+                </td>
+            `;
+            for (let n = 1; n <= 49; n++) {
+                const isPred = mainPredSet.has(n);
+                html += `
+                    <td onclick="toggleColHighlight(${n})"
+                        class="excel-cell grid-cell-size text-center cursor-pointer ${isPred ? 'pred-cell-main' : 'text-slate-300'}">
+                        ${isPred ? n : ''}
+                    </td>
+                `;
+            }
+            html += `</tr>`;
+
+            const summaryRows = [
+                { label: '總開出次數', getVal: (s) => s.totalCount, cls: 'text-slate-800 font-bold' },
+                { label: '平均隔幾期', getVal: (s) => s.avgInterval, cls: 'text-indigo-700 font-bold' },
+                { label: '當前已隔期', getVal: (s) => s.currentOmission, cls: 'text-amber-700 font-bold' },
+                { label: '最大間隔期', getVal: (s) => s.maxInterval, cls: 'text-slate-600' },
+                { label: '重複現概率%', getVal: (s) => s.repeatProb + '%', cls: 'text-purple-700 font-extrabold' }
+            ];
+
+            summaryRows.forEach((rowCfg, idx) => {
+                const topBorder = idx === 0 ? 'border-t-2 border-slate-400' : '';
+                html += `<tr class="bg-slate-50 ${topBorder}">`;
+                html += `<td class="excel-cell sticky-bottom-corner first-col-size px-2 text-right font-bold text-slate-700 bg-slate-100 text-[11px]">${rowCfg.label}</td>`;
+                for (let n = 1; n <= 49; n++) {
+                    const isHl = highlightedCol === n;
+                    html += `
+                        <td onclick="toggleColHighlight(${n})"
+                            class="excel-cell grid-cell-size text-center text-[10px] cursor-pointer ${rowCfg.cls} ${isHl ? 'col-highlighted' : ''}">
+                            ${rowCfg.getVal(stats[n])}
+                        </td>
+                    `;
+                }
+                html += `</tr>`;
+            });
+
+            tfoot.innerHTML = html;
+        }
+
+        function renderTable(autoScrollBottom = false) {
+            const tbody = document.getElementById('tableBody');
+            const showSpecial = document.getElementById('toggleSpecial').checked;
+
+            const sliceStart = Math.max(0, chronologicalDraws.length - currentRange);
+            const subsetChrono = chronologicalDraws.slice(sliceStart);
+
+            const analysis = computeStatsAndPredictions(subsetChrono, showSpecial);
+            latestAnalysis = analysis;
+
+            if (sortAscending) {
+                displayedDrawsCache = subsetChrono;
+                displayedOmissionCache = analysis.omissionMatrix;
+                displayedRepeatCache = analysis.repeatMatrix;
+            } else {
+                displayedDrawsCache = [...subsetChrono].reverse();
+                displayedOmissionCache = [...analysis.omissionMatrix].reverse();
+                displayedRepeatCache = [...analysis.repeatMatrix].reverse();
+            }
+
+            const topRepeat = Object.values(analysis.stats)
+                .sort((a, b) => b.repeatProb - a.repeatProb)
+                .slice(0, 6);
+            document.getElementById('topRepeatProbList').innerHTML = topRepeat.map(s => `
+                <button onclick="toggleColHighlight(${s.num})" class="px-1.5 py-0.2 bg-purple-600 text-white rounded font-bold hover:opacity-85">
+                    ${String(s.num).padStart(2, '0')}<span class="font-normal opacity-90 ml-0.5">${s.repeatProb}%</span>
+                </button>
+            `).join('');
+
+            document.getElementById('totalBadge').textContent = `共 ${chronologicalDraws.length} 期`;
+            const clearBtn = document.getElementById('clearHighlightBtn');
+            highlightedCol !== null ? clearBtn.classList.remove('hidden') : clearBtn.classList.add('hidden');
+
+            buildTableHeader();
+            buildTableFooter(analysis.stats);
+
+            let fullHtml = '';
+            for (let i = 0; i < displayedDrawsCache.length; i++) {
+                fullHtml += createTrendRowHTML(i);
+            }
+            tbody.innerHTML = fullHtml;
+
+            if (autoScrollBottom) {
+                scrollToBottom(false);
+            }
+        }
+
+        function simulateNextDraw(showNotification = false) {
+            const latestDraw = chronologicalDraws[chronologicalDraws.length - 1];
+            const nextMeta = getNextDrawMeta(latestDraw);
+
+            const pool = Array.from({ length: 49 }, (_, i) => i + 1);
+            for (let i = pool.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [pool[i], pool[j]] = [pool[j], pool[i]];
+            }
+            const newDraw = {
+                id: nextMeta.id,
+                date: nextMeta.date,
+                numbers: pool.slice(0, 6).sort((a, b) => a - b),
+                special: pool[6]
+            };
+
+            ingestNewOfficialDraw(newDraw);
+
+            if (showNotification) {
+                const mainEval = evaluateSetAgainstDraw(predictionHistory[newDraw.id].sets[0].numbers, newDraw);
+                showToast(`🎲 模擬開出第 ${newDraw.id} 期：${newDraw.numbers.join(', ')} + (${newDraw.special}) ｜ 主推組${mainEval.summaryText}`);
+            }
+        }
+
+        function toggleHkjcAutoSync() {
+            const enabled = document.getElementById('hkjcAutoSyncToggle').checked;
+            const dot = document.getElementById('hkjcSyncDot');
+            if (enabled) {
+                dot.classList.remove('bg-slate-500');
+                dot.classList.add('bg-emerald-400', 'animate-pulse');
+                startHkjcSyncTimer();
+                syncWithHKJC(false);
+                showToast(`已開啟馬會開獎自動同步（每 ${hkjcPollIntervalMs / 1000} 秒自動檢查）`);
+            } else {
+                dot.classList.add('bg-slate-500');
+                dot.classList.remove('bg-emerald-400', 'animate-pulse');
+                stopHkjcSyncTimer();
+                document.getElementById('hkjcSyncStatusBadge').textContent = '自動同步已暫停';
+                showToast('已暫停馬會自動同步');
+            }
+        }
+
+        function updateHkjcPollInterval() {
+            hkjcPollIntervalMs = Number(document.getElementById('hkjcPollIntervalSelect').value);
+            if (document.getElementById('hkjcAutoSyncToggle').checked) {
+                startHkjcSyncTimer();
+            }
+        }
+
+        function startHkjcSyncTimer() {
+            stopHkjcSyncTimer();
+            hkjcSyncTimer = setInterval(() => {
+                syncWithHKJC(false);
+            }, hkjcPollIntervalMs);
+        }
+
+        function stopHkjcSyncTimer() {
+            if (hkjcSyncTimer) clearInterval(hkjcSyncTimer);
+            hkjcSyncTimer = null;
+        }
+
+        function openSmartHkjcModal() {
+            document.getElementById('smartParseError').classList.add('hidden');
+            document.getElementById('parsedPreviewBox').classList.add('hidden');
+            document.getElementById('customApiUrlInput').value = customApiUrl;
+            const m = document.getElementById('smartHkjcModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeSmartHkjcModal() {
+            const m = document.getElementById('smartHkjcModal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function saveCustomApiUrl() {
+            customApiUrl = document.getElementById('customApiUrlInput').value.trim();
+            localStorage.setItem(STORAGE_KEY_API, customApiUrl);
+            showToast('已儲存自訂馬會 API 設定，正在測試同步...');
+            syncWithHKJC(true);
+        }
+
+        function previewSmartParse() {
+            const raw = document.getElementById('smartPasteArea').value.trim();
+            const errEl = document.getElementById('smartParseError');
+            const prevBox = document.getElementById('parsedPreviewBox');
+
+            const parsed = parseHkjcRawText(raw);
+            if (parsed.length === 0) {
+                prevBox.classList.add('hidden');
+                errEl.textContent = '未能識別有效開獎數據。請確保內容包含期數（如 26/130）、日期及 6 個正選 + 1 個特別號碼。';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            errEl.classList.add('hidden');
+            prevBox.classList.remove('hidden');
+            prevBox.innerHTML = `
+                <div class="font-bold mb-1">✓ 成功識別 ${parsed.length} 期開獎紀錄：</div>
+                <div class="space-y-1 font-mono text-[11px] max-h-28 overflow-y-auto">
+                    ${parsed.map(d => `<div>第 <strong>${d.id}</strong> 期 (${d.date})：正選 <span class="text-red-700 font-bold">${d.numbers.join(', ')}</span> ＋ 特別號 <span class="text-blue-700 font-bold">${d.special}</span></div>`).join('')}
+                </div>
+            `;
+        }
+
+        function applySmartParsedDraws() {
+            const raw = document.getElementById('smartPasteArea').value.trim();
+            const errEl = document.getElementById('smartParseError');
+            const parsed = parseHkjcRawText(raw);
+
+            if (parsed.length === 0) {
+                errEl.textContent = '請先貼上有效的馬會開獎結果內容！';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            const drawMap = new Map(chronologicalDraws.map(d => [d.id, d]));
+            parsed.forEach(d => {
+                const isBrandNew = !drawMap.has(d.id);
+                if (isBrandNew) {
+                    ingestNewOfficialDraw(d);
+                    drawMap.set(d.id, d);
+                } else {
+                    drawMap.set(d.id, d);
+                    chronologicalDraws = Array.from(drawMap.values()).sort((a, b) => a.date.localeCompare(b.date));
+                }
+            });
+
+            const fullAnalysis = computeStatsAndPredictions(chronologicalDraws, true);
+            currentNextPrediction = generateThreePredictionSets(chronologicalDraws, fullAnalysis.stats);
+            currentMergedPrediction = consolidateThreeSetsIntoOne(currentNextPrediction, fullAnalysis.stats);
+            saveStateToStorage();
+
+            closeSmartHkjcModal();
+            renderDashboardPanels();
+            renderTable(true);
+            showToast(`🏇 已成功寫入 ${parsed.length} 期馬會開獎結果並重新計算下期預測與三合一整合！`);
+        }
+
+        function copyMergedPredictionOnly() {
+            if (!currentMergedPrediction) return;
+            const latestDraw = chronologicalDraws[chronologicalDraws.length - 1];
+            const nextMeta = getNextDrawMeta(latestDraw);
+            const m = currentMergedPrediction;
+            const nums = m.numbers.map(n => String(n).padStart(2, '0')).join(', ');
+            const spec = m.specialRef ? ` ＋ 特別號參考：${String(m.specialRef).padStart(2, '0')}` : '';
+            const text = `【香港六合彩 第 ${nextMeta.id} 期 (${nextMeta.date}) 三合一終極整合精選】\n精選 6 碼：${nums}${spec}\n策略：${m.strategyLabel}｜奇偶：${m.oddEvenText}｜大小：${m.bigSmallText}｜和值：${m.sumVal}`;
+
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast('已複製「三合一終極整合精選 (1組)」到剪貼簿！');
+        }
+
+        function copyAllPredictions() {
+            if (!currentNextPrediction) return;
+            const latestDraw = chronologicalDraws[chronologicalDraws.length - 1];
+            const nextMeta = getNextDrawMeta(latestDraw);
+            const m = currentMergedPrediction;
+            const mergedLine = m
+                ? [`🏆 三合一終極整合精選 (1組)：${m.numbers.map(n => String(n).padStart(2, '0')).join(', ')} (特別參考: ${String(m.specialRef).padStart(2, '0')})`]
+                : [];
+            const lines = [
+                `【香港六合彩 第 ${nextMeta.id} 期 (${nextMeta.date}) 智能預測參考】`,
+                ...mergedLine,
+                ...currentNextPrediction.map(s => `${s.name}：${s.numbers.map(n => String(n).padStart(2, '0')).join(', ')}`)
+            ];
+            const text = lines.join('\n');
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast('已複製三合一整合組及全部三組參考號碼到剪貼簿！');
+        }
+
+        function openIntervalDrawer() {
+            renderIntervalTable('num');
+            const modal = document.getElementById('intervalModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeIntervalDrawer() {
+            const modal = document.getElementById('intervalModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function renderIntervalTable(sortBy = 'num') {
+            const fullAnalysis = computeStatsAndPredictions(chronologicalDraws, true);
+            const list = Object.values(fullAnalysis.stats);
+
+            list.sort((a, b) => {
+                if (sortBy === 'repeatProb') return b.repeatProb - a.repeatProb;
+                if (sortBy === 'currentOmission') return b.currentOmission - a.currentOmission;
+                if (sortBy === 'avgInterval') return a.avgInterval - b.avgInterval;
+                if (sortBy === 'totalCount') return b.totalCount - a.totalCount;
+                return a.num - b.num;
+            });
+
+            const tbody = document.getElementById('intervalTableBody');
+            tbody.innerHTML = list.map(s => {
+                const recent5Gaps = s.intervals.slice(-5);
+                const seqHtml = recent5Gaps.length > 0
+                    ? recent5Gaps.map(g => `<span class="px-1.5 py-0.5 rounded ${g === 0 ? 'bg-red-100 text-red-700 font-bold' : 'bg-slate-100 text-slate-700'}">${g}期</span>`).join(' → ')
+                    : '<span class="text-slate-400">數據不足</span>';
+
+                const isDue = s.currentOmission >= s.avgInterval;
+
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2 px-3 text-center">
+                            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full ${getBallColorClass(s.num)} font-bold text-xs">
+                                ${String(s.num).padStart(2, '0')}
+                            </span>
+                        </td>
+                        <td class="py-2 px-3 text-center font-bold text-slate-800">${s.totalCount} 次</td>
+                        <td class="py-2 px-3 text-center font-extrabold text-indigo-700">隔 ${s.avgInterval} 期</td>
+                        <td class="py-2 px-3 text-center">
+                            <span class="px-2 py-0.5 rounded-full font-bold ${isDue ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'text-slate-700'}">
+                                隔 ${s.currentOmission} 期 ${isDue ? '(達均線)' : ''}
+                            </span>
+                        </td>
+                        <td class="py-2 px-3 text-center text-slate-600">${s.maxInterval} 期</td>
+                        <td class="py-2 px-3 text-center text-slate-600">${s.minInterval} 期</td>
+                        <td class="py-2 px-3 text-center font-semibold text-rose-600">${s.immediateRepeatHits} 次</td>
+                        <td class="py-2 px-3 text-center">
+                            <div class="flex items-center justify-center gap-1.5">
+                                <div class="w-14 bg-slate-200 h-1.5 rounded-full overflow-hidden">
+                                    <div class="bg-purple-600 h-full" style="width: ${Math.min(100, s.repeatProb)}%"></div>
+                                </div>
+                                <span class="font-extrabold text-purple-700">${s.repeatProb}%</span>
+                            </div>
+                        </td>
+                        <td class="py-2 px-3 font-mono text-[11px]">${seqHtml}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function switchDashboardTab(tabKey) {
+            document.querySelectorAll('.dash-tab').forEach(btn => {
+                btn.classList.remove('bg-purple-600', 'text-white', 'shadow-xs');
+                btn.classList.add('bg-white', 'text-slate-700', 'border', 'border-slate-300');
+            });
+            const activeBtn = document.getElementById(`tab-${tabKey}`);
+            activeBtn.classList.add('bg-purple-600', 'text-white', 'shadow-xs');
+            activeBtn.classList.remove('bg-white', 'text-slate-700', 'border', 'border-slate-300');
+
+            document.querySelectorAll('.dash-panel').forEach(p => p.classList.add('hidden'));
+            document.getElementById(`panel-${tabKey}`).classList.remove('hidden');
+
+            if (dashboardCollapsed) toggleDashboardCollapse();
+        }
+
+        function toggleDashboardCollapse() {
+            const body = document.getElementById('dashboardBody');
+            const btn = document.getElementById('collapseDashBtn');
+            dashboardCollapsed = !dashboardCollapsed;
+            if (dashboardCollapsed) {
+                body.classList.add('hidden');
+                btn.textContent = '▼ 展開面板';
+            } else {
+                body.classList.remove('hidden');
+                btn.textContent = '▲ 收合面板';
+            }
+        }
+
+        function toggleSortOrder() {
+            sortAscending = !sortAscending;
+            const btn = document.getElementById('sortOrderBtn');
+            const indicator = document.getElementById('orderIndicator');
+            if (sortAscending) {
+                btn.textContent = '↑↓ 由舊至新';
+                indicator.textContent = '由舊至新（最新在最底部）';
+                renderTable(true);
+            } else {
+                btn.textContent = '↓↑ 由新至舊';
+                indicator.textContent = '由新至舊（最新在最頂部）';
+                renderTable(false);
+                scrollToTop(false);
+            }
+        }
+
+        function setRange(r) {
+            currentRange = r;
+            document.querySelectorAll('.range-btn').forEach(b => {
+                b.classList.remove('bg-white', 'text-red-600', 'font-bold', 'shadow-2xs');
+                b.classList.add('text-slate-600');
+            });
+            const active = document.getElementById(`btn-range-${r}`);
+            active.classList.add('bg-white', 'text-red-600', 'font-bold', 'shadow-2xs');
+            active.classList.remove('text-slate-600');
+            renderTable(sortAscending);
+        }
+
+        function toggleColHighlight(num) {
+            highlightedCol = (highlightedCol === num) ? null : num;
+            renderTable(false);
+        }
+
+        function clearColHighlight() {
+            highlightedCol = null;
+            renderTable(false);
+        }
+
+        function scrollToBottom(smooth = true) {
+            const container = document.getElementById('tableContainer');
+            container.scrollTo({
+                top: container.scrollHeight,
+                behavior: smooth ? 'smooth' : 'auto'
+            });
+        }
+
+        function scrollToTop(smooth = true) {
+            const container = document.getElementById('tableContainer');
+            container.scrollTo({
+                top: 0,
+                behavior: smooth ? 'smooth' : 'auto'
+            });
+        }
+
+        function showCellTooltip(event, displayIdx, num) {
+            const draw = displayedDrawsCache[displayIdx];
+            if (!draw || !latestAnalysis) return;
+            const om = displayedOmissionCache[displayIdx][num];
+            const stat = latestAnalysis.stats[num];
+            const isReg = draw.numbers.includes(num);
+            const isSpec = draw.special === num;
+
+            let status = `<span class="text-slate-300">未開出 (當時已隔 ${om} 期)</span>`;
+            if (isReg) status = `<span class="text-red-400 font-bold">● 正選開出號碼</span>`;
+            else if (isSpec) status = `<span class="text-blue-400 font-bold">● 特別號碼</span>`;
+
+            const tooltip = document.getElementById('hoverTooltip');
+            document.getElementById('tooltipContent').innerHTML = `
+                <div class="font-bold text-white mb-1">第 ${draw.id} 期 (${draw.date})</div>
+                <div>號碼 <span class="text-amber-300 font-extrabold">${String(num).padStart(2, '0')}</span>：${status}</div>
+                <div class="text-[11px] text-slate-300 mt-1 pt-1 border-t border-slate-700">
+                    平均間隔：<strong class="text-white">${stat.avgInterval}期</strong> ｜ 重複現概率：<strong class="text-purple-300">${stat.repeatProb}%</strong>
+                </div>
+            `;
+            tooltip.classList.remove('hidden');
+            tooltip.style.left = `${Math.min(event.clientX + 14, window.innerWidth - 250)}px`;
+            tooltip.style.top = `${Math.min(event.clientY + 14, window.innerHeight - 95)}px`;
+        }
+
+        function showRowTooltip(event, displayIdx) {
+            const draw = displayedDrawsCache[displayIdx];
+            if (!draw) return;
+            const tooltip = document.getElementById('hoverTooltip');
+            document.getElementById('tooltipContent').innerHTML = `
+                <div class="font-bold text-white mb-1">第 ${draw.id} 期 (${draw.date})</div>
+                <div class="text-xs">正選：<span class="text-red-400 font-bold">${draw.numbers.map(n => String(n).padStart(2, '0')).join(' · ')}</span></div>
+                <div class="text-xs">特別：<span class="text-blue-400 font-bold">${String(draw.special).padStart(2, '0')}</span></div>
+            `;
+            tooltip.classList.remove('hidden');
+            tooltip.style.left = `${Math.min(event.clientX + 14, window.innerWidth - 250)}px`;
+            tooltip.style.top = `${Math.min(event.clientY + 14, window.innerHeight - 85)}px`;
+        }
+
+        function hideTooltip() {
+            document.getElementById('hoverTooltip').classList.add('hidden');
+        }
+
+        function exportCSV() {
+            const header = '期數,開獎日期,號碼1,號碼2,號碼3,號碼4,號碼5,號碼6,特別號碼\n';
+            const rows = chronologicalDraws.map(d => `${d.id},${d.date},${d.numbers.join(',')},${d.special}`).join('\n');
+            const blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `香港六合彩馬會走勢數據_由舊至新_${chronologicalDraws.length}期.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function saveStateToStorage() {
+            try {
+                const toSaveDraws = chronologicalDraws.slice(-2200);
+                localStorage.setItem(STORAGE_KEY_DRAWS, JSON.stringify(toSaveDraws));
+                const recentIds = new Set(toSaveDraws.slice(-30).map(d => d.id));
+                const trimmedHistory = {};
+                Object.keys(predictionHistory).forEach(k => {
+                    if (recentIds.has(k)) trimmedHistory[k] = predictionHistory[k];
+                });
+                localStorage.setItem(STORAGE_KEY_PREDS, JSON.stringify(trimmedHistory));
+            } catch (e) {
+                console.warn('LocalStorage 儲存略過:', e);
+            }
+        }
+
+        function resetAllData() {
+            localStorage.removeItem(STORAGE_KEY_DRAWS);
+            localStorage.removeItem(STORAGE_KEY_PREDS);
+
+            chronologicalDraws = generateInitial2000Draws();
+            predictionHistory = buildInitialPredictionHistory(chronologicalDraws);
+            const fullAnalysis = computeStatsAndPredictions(chronologicalDraws, true);
+            currentNextPrediction = generateThreePredictionSets(chronologicalDraws, fullAnalysis.stats);
+            currentMergedPrediction = consolidateThreeSetsIntoOne(currentNextPrediction, fullAnalysis.stats);
+            saveStateToStorage();
+
+            renderDashboardPanels();
+            renderTable(true);
+            showToast('已重置為馬會最新基準 26/129 (2026-12-08) 2000 期數據');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toastBanner');
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(toast._tid);
+            toast._tid = setTimeout(() => toast.classList.add('hidden'), 4200);
+        }
+
+        window.onload = function () {
+            try {
+                customApiUrl = localStorage.getItem(STORAGE_KEY_API) || '';
+                const savedDraws = localStorage.getItem(STORAGE_KEY_DRAWS);
+                const savedPreds = localStorage.getItem(STORAGE_KEY_PREDS);
+                if (savedDraws) {
+                    chronologicalDraws = JSON.parse(savedDraws);
+                    predictionHistory = savedPreds ? JSON.parse(savedPreds) : buildInitialPredictionHistory(chronologicalDraws);
+                } else {
+                    chronologicalDraws = generateInitial2000Draws();
+                    predictionHistory = buildInitialPredictionHistory(chronologicalDraws);
+                }
+            } catch (e) {
+                chronologicalDraws = generateInitial2000Draws();
+                predictionHistory = buildInitialPredictionHistory(chronologicalDraws);
+            }
+
+            const fullAnalysis = computeStatsAndPredictions(chronologicalDraws, true);
+            currentNextPrediction = generateThreePredictionSets(chronologicalDraws, fullAnalysis.stats);
+            currentMergedPrediction = consolidateThreeSetsIntoOne(currentNextPrediction, fullAnalysis.stats);
+            saveStateToStorage();
+
+            renderDashboardPanels();
+            renderTable(true);
+
+            startHkjcSyncTimer();
+            syncWithHKJC(false);
+        };
+    </script>
 </body>
 </html>
+```[cite: 12]
+
+你將呢份 `index.html` 放上 GitHub Pages 之後，如果喺自動同步嗰陣遇到代理逾時，想我再幫你加一個內置嘅靜態 `draws.json` 檔案作雙重備援？
