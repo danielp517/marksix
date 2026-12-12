@@ -8,14 +8,75 @@ import argparse, json, sys, urllib.request
 from datetime import datetime, timezone, timedelta
 
 URL = "https://info.cld.hkjc.com/graphql/base/"
-QUERY = """
-query marksixResult($lastNDraw: Int, $startDate: String, $endDate: String, $drawType: LotteryDrawType) {
-  lotteryDraws(lastNDraw: $lastNDraw, startDate: $startDate, endDate: $endDate, drawType: $drawType) {
-    id year no drawDate status
-    drawResult { drawnNo xDrawnNo }
+HEAD = """query marksixResult($lastNDraw: Int, $startDate: String, $endDate: String, $drawType: LotteryDrawType) {
+  lotteryDraws(lastNDraw: $lastNDraw, startDate: $startDate, endDate: $endDate, drawType: $drawType) {"""
+POOL_SHORT = """
+    lotteryPool { sell status totalInvestment jackpot unitBet estimatedPrize derivedFirstPrizeDiv
+      lotteryPrizes { type winningUnit dividend } }"""
+POOL_LONG = """
+    lotteryPool {
+      sell
+      status
+      totalInvestment
+      jackpot
+      unitBet
+      estimatedPrize
+      derivedFirstPrizeDiv
+      lotteryPrizes {
+        type
+        winningUnit
+        dividend
+      }
+    }"""
+TAIL = """
+    drawResult {
+      drawnNo
+      xDrawnNo
+    }
   }
-}
-"""
+}"""
+# HKJC only accepts whitelisted query texts, so try the likely website variants in turn.
+QUERIES = [
+    HEAD + """
+    id
+    year
+    no
+    openDate
+    closeDate
+    drawDate
+    status
+    snowballCode
+    snowballName_en
+    snowballName_ch""" + POOL_LONG + TAIL,
+    HEAD + """
+    id
+    year
+    no
+    openDate
+    closeDate
+    drawDate
+    status
+    snowballCode
+    snowballName_en
+    snowballName_ch
+    lotteryPool {
+      sell
+      status
+      totalInvestment
+      jackpot
+      unitBet
+      estimatedPrize
+      derivedFirstPrizeDiv
+      lotteryPrizes {
+        type
+        winningUnit
+        dividend
+        winningUnit
+      }
+    }""" + TAIL,
+    HEAD + "\n    id year no openDate closeDate drawDate status snowballCode snowballName_en snowballName_ch" + POOL_SHORT + TAIL,
+    HEAD + "\n    id year no drawDate status\n    drawResult { drawnNo xDrawnNo }\n  }\n}",
+]
 HEADERS = {
     "Content-Type": "application/json",
     "Accept": "application/json",
@@ -30,11 +91,20 @@ def fetch(last=None, start=None, end=None):
     v = {"drawType": "All"}
     if last: v["lastNDraw"] = last
     if start: v.update(startDate=start, endDate=end)
-    body = json.dumps({"operationName": "marksixResult", "query": QUERY,
-                       "variables": v}).encode()
-    req = urllib.request.Request(URL, data=body, headers=HEADERS, method="POST")
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r)
+    errs = []
+    for i, q in enumerate(QUERIES):
+        body = json.dumps({"operationName": "marksixResult", "query": q, "variables": v}).encode()
+        req = urllib.request.Request(URL, data=body, headers=HEADERS, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                payload = json.load(r)
+        except Exception as e:
+            errs.append("query#%d: %r" % (i, e)); print(errs[-1], file=sys.stderr); continue
+        if (payload.get("data") or {}).get("lotteryDraws"):
+            print("query#%d accepted" % i)
+            return payload
+        errs.append("query#%d: %s" % (i, json.dumps(payload)[:300])); print(errs[-1], file=sys.stderr)
+    raise ValueError("all queries rejected: " + " | ".join(errs))
 
 
 def parse(payload):
