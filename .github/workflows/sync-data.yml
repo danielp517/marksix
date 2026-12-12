@@ -23,8 +23,6 @@ jobs:
       - name: Fetch latest draws
         run: python3 scripts/sync_draws.py ${{ inputs.rebuild && '--rebuild' || '' }}
       - name: Commit and redeploy if changed
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if git diff --quiet data/draws.json; then echo "No change"; exit 0; fi
           git config user.name "github-actions[bot]"
@@ -32,4 +30,3 @@ jobs:
           git add data/draws.json
           git commit -m "chore: sync latest Mark Six draws"
           git push
-          gh workflow run deploy.yml --ref main
