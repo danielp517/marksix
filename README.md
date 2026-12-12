@@ -22,3 +22,11 @@
 2. 將本專案完整檔案（`index.html`、`data/draws.json`、`.github/workflows/deploy.yml`、`README.md`）上傳至 `main` 分支。
 3. 前往 GitHub 倉庫 **Settings → Pages**，將 **Source** 設為 **GitHub Actions**。
 4. 等待 Workflow 完成後，即可透過 `https://<你的用戶名>.github.io/<倉庫名>/` 開啟使用。
+
+## 自動同步馬會最新開獎
+
+`.github/workflows/sync-data.yml` 每日 09:00 及 22:45（香港時間）執行 `scripts/sync_draws.py`，
+從 HKJC 取得最新結果並更新 `data/draws.json`，之後自動重新部署。
+
+- 首次請到 **Actions → Sync Mark Six data from HKJC → Run workflow**，剔選 `rebuild` 重建完整真實歷史。
+- 需要 **Settings → Actions → General → Workflow permissions** 設為 *Read and write*。

@@ -547,7 +547,8 @@
             { id: '26/126', date: '2026-12-01', numbers: [9, 25, 33, 38, 42, 49], special: 11 },
             { id: '26/127', date: '2026-12-03', numbers: [1, 2, 3, 6, 10, 17], special: 46 },
             { id: '26/128', date: '2026-12-05', numbers: [15, 23, 25, 28, 39, 40], special: 29 },
-            { id: '26/129', date: '2026-12-08', numbers: [5, 8, 11, 34, 35, 43], special: 21 }
+            { id: '26/129', date: '2026-12-08', numbers: [5, 8, 11, 34, 35, 43], special: 21 },
+            { id: '26/130', date: '2026-12-10', numbers: [11, 15, 25, 28, 31, 32], special: 44 }
         ];
 
         let chronologicalDraws = [];
@@ -652,6 +653,39 @@
             return { id: `${yr}/${seq + 1}`, date: lastDraw.date };
         }
 
+        // 由 GitHub Action 每日從馬會下載、存於 data/draws.json 的真實數據（source === 'hkjc'）
+        async function applyRepoData(logLines) {
+            try {
+                const r = await fetch('./data/draws.json?t=' + Date.now(), { cache: 'no-store' });
+                if (!r.ok) { logLines.push(`[data/draws.json] HTTP ${r.status}`); return false; }
+                const j = await r.json();
+                if (j.source !== 'hkjc' || !Array.isArray(j.draws) || j.draws.length < 100) {
+                    logLines.push('[data/draws.json] 尚未有馬會真實數據，請先在 GitHub Actions 執行 Sync (rebuild)');
+                    return false;
+                }
+                const repo = j.draws.map(d => ({ id: d.draw_code, date: d.date, numbers: d.numbers, special: d.special }))
+                    .sort((a, b) => a.date.localeCompare(b.date)).slice(-2000);
+                const cur = chronologicalDraws[chronologicalDraws.length - 1];
+                const last = repo[repo.length - 1];
+                const same = cur && cur.id === last.id && cur.date === last.date
+                    && chronologicalDraws.length === repo.length && chronologicalDraws[0].date === repo[0].date;
+                if (same) return true;
+                chronologicalDraws = repo;
+                predictionHistory = buildInitialPredictionHistory(chronologicalDraws);
+                const fa = computeStatsAndPredictions(chronologicalDraws, true);
+                currentNextPrediction = generateThreePredictionSets(chronologicalDraws, fa.stats);
+                currentMergedPrediction = consolidateThreeSetsIntoOne(currentNextPrediction, fa.stats);
+                saveStateToStorage();
+                renderDashboardPanels();
+                renderTable(sortAscending);
+                logLines.push(`[data/draws.json] 已載入馬會真實數據 ${repo.length} 期，最新 ${last.id} (${last.date})`);
+                return true;
+            } catch (e) {
+                logLines.push('[data/draws.json] 讀取失敗 ' + e.name);
+                return false;
+            }
+        }
+
         async function syncWithHKJC(isManual = false) {
             if (isSyncingNow) return;
             isSyncingNow = true;
@@ -667,6 +701,7 @@
             logLines.push(`[${nowStr}] 開始檢查香港賽馬會最新六合彩攪珠結果...`);
 
             let fetchedDraws = [];
+            await applyRepoData(logLines);
 
             const endpoints = [];
             if (customApiUrl && customApiUrl.trim()) {
@@ -771,7 +806,7 @@
                 const arr = Array.isArray(jsonObj) ? jsonObj : (jsonObj.draws || jsonObj.results || []);
                 if (Array.isArray(arr)) {
                     arr.forEach(item => {
-                        const id = String(item.id || item.drawNo || '').trim();
+                        const id = String(item.id || item.draw_code || item.drawNo || '').trim();
                         const date = normalizeDateStr(String(item.date || item.drawDate || ''));
                         const nums = (item.numbers || item.no || []).map(Number).filter(n => n >= 1 && n <= 49);
                         const spec = Number(item.special || item.sno || 0);
@@ -2143,6 +2178,13 @@
                 predictionHistory = buildInitialPredictionHistory(chronologicalDraws);
             }
 
+            // 補入內置的最新真實期數（舊瀏覽器緩存可能缺少）
+            {
+                const have = new Set(chronologicalDraws.map(d => d.id));
+                REAL_HKJC_RECENT_DRAWS.forEach(d => { if (!have.has(d.id)) chronologicalDraws.push({ ...d, numbers: [...d.numbers] }); });
+                chronologicalDraws.sort((a, b) => a.date.localeCompare(b.date));
+            }
+
             const fullAnalysis = computeStatsAndPredictions(chronologicalDraws, true);
             currentNextPrediction = generateThreePredictionSets(chronologicalDraws, fullAnalysis.stats);
             currentMergedPrediction = consolidateThreeSetsIntoOne(currentNextPrediction, fullAnalysis.stats);
@@ -2157,6 +2199,5 @@
     </script>
 </body>
 </html>
-```[cite: 12]
 
 你將呢份 `index.html` 放上 GitHub Pages 之後，如果喺自動同步嗰陣遇到代理逾時，想我再幫你加一個內置嘅靜態 `draws.json` 檔案作雙重備援？
