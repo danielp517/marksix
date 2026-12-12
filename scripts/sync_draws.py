@@ -4,7 +4,7 @@
 Usage: python scripts/sync_draws.py [--file data/draws.json] [--last 40] [--mock FILE]
 Exit code 0 = ok (changed or not), 1 = fetch/parse failure.
 """
-import argparse, json, sys, urllib.request
+import argparse, gzip, json, sys, urllib.request
 from datetime import datetime, timezone, timedelta
 
 URL = "https://info.cld.hkjc.com/graphql/base/"
@@ -87,24 +87,52 @@ HEADERS = {
 KEEP = 2000
 
 
+_good_query = [None]
+
+
+def _post(q, v):
+    body = json.dumps({"operationName": "marksixResult", "query": q, "variables": v}).encode()
+    req = urllib.request.Request(URL, data=body, headers=HEADERS, method="POST")
+    with urllib.request.urlopen(req, timeout=30) as r:
+        raw = r.read()
+    if raw[:2] == b"\x1f\x8b":              # server may gzip even without Accept-Encoding
+        raw = gzip.decompress(raw)
+    return json.loads(raw.decode("utf-8"))
+
+
 def fetch(last=None, start=None, end=None):
+    """Return payload whose data.lotteryDraws is a list (may be empty)."""
     v = {"drawType": "All"}
     if last: v["lastNDraw"] = last
     if start: v.update(startDate=start, endDate=end)
+    order = QUERIES if _good_query[0] is None else [QUERIES[_good_query[0]]]
     errs = []
-    for i, q in enumerate(QUERIES):
-        body = json.dumps({"operationName": "marksixResult", "query": q, "variables": v}).encode()
-        req = urllib.request.Request(URL, data=body, headers=HEADERS, method="POST")
+    for q in order:
+        i = QUERIES.index(q)
         try:
-            with urllib.request.urlopen(req, timeout=30) as r:
-                payload = json.load(r)
+            payload = _post(q, v)
         except Exception as e:
             errs.append("query#%d: %r" % (i, e)); print(errs[-1], file=sys.stderr); continue
-        if (payload.get("data") or {}).get("lotteryDraws"):
-            print("query#%d accepted" % i)
+        if isinstance((payload.get("data") or {}).get("lotteryDraws"), list):
+            _good_query[0] = i
             return payload
         errs.append("query#%d: %s" % (i, json.dumps(payload)[:300])); print(errs[-1], file=sys.stderr)
     raise ValueError("all queries rejected: " + " | ".join(errs))
+
+
+def fetch_range(y):
+    """Fetch one calendar year, trying the date formats HKJC might expect."""
+    for fmt in ("%Y%m%d", "%Y-%m-%d", "%d/%m/%Y"):
+        import datetime as dt
+        st, en = dt.date(y, 1, 1).strftime(fmt), dt.date(y, 12, 31).strftime(fmt)
+        try:
+            rows = parse(fetch(start=st, end=en))
+        except ValueError:
+            continue
+        print("year %d ok with date format %s (%d draws)" % (y, fmt, len(rows)))
+        return rows
+    print("year %d: no data in any date format" % y)
+    return []
 
 
 def parse(payload):
@@ -141,8 +169,13 @@ def main():
         elif a.rebuild:
             new = []
             for y in range(2012, datetime.now().year + 1):
-                new += parse(fetch(start="%d0101" % y, end="%d1231" % y))
-                print("fetched", y, len(new))
+                new += fetch_range(y)
+            if len(new) < 100:   # date ranges unsupported: fall back to "last N draws"
+                for n in (2000, 1000, 500, 200):
+                    try:
+                        new = parse(fetch(n)); print("lastNDraw=%d -> %d draws" % (n, len(new))); break
+                    except ValueError:
+                        continue
         else:
             new = parse(fetch(a.last))
     except Exception as e:
