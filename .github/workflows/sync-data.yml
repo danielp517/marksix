@@ -2,8 +2,8 @@ name: Sync Mark Six data from HKJC
 
 on:
   schedule:
-    - cron: "45 14 * * *"   # 22:15 HKT daily (after evening draw)
-    - cron: "0 1 * * *"     # 06:00 HKT daily (catch-up)
+    - cron: "15 14 * * *"   # 22:15 HKT daily (after evening draw)
+    - cron: "0 22 * * *"     # 06:00 HKT daily (catch-up)
   workflow_dispatch:
     inputs:
       rebuild:
