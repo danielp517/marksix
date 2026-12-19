@@ -1,7 +1,7 @@
 {
-  "updated_at": "2026-12-17T22:53:51+08:00",
-  "latest_draw": "26/133",
-  "total": 817,
+  "updated_at": "2026-12-19T22:39:15+08:00",
+  "latest_draw": "26/134",
+  "total": 818,
   "draws": [
     {
       "draw_code": "20/001",
@@ -11440,6 +11440,20 @@
       ],
       "special": 43,
       "index": 817
+    },
+    {
+      "draw_code": "26/134",
+      "date": "2026-12-19",
+      "numbers": [
+        4,
+        18,
+        19,
+        38,
+        39,
+        42
+      ],
+      "special": 17,
+      "index": 818
     }
   ],
   "source": "hkjc"
